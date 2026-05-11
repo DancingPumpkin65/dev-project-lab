@@ -6,14 +6,15 @@ try {
   const value = args.join(' ').trim()
   const id = Number(value)
   const validId = args.length === 1 && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(id)
+  const listFilter = args.length === 1 ? { open: 0, done: 1 }[value] : undefined
   const valid = {
     add: Boolean(value),
-    list: args.length === 0,
+    list: args.length === 0 || Number.isInteger(listFilter),
     done: validId,
     reopen: validId
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list | done ID | reopen ID)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID)')
   }
 
   database = new DatabaseSync(file)
@@ -33,7 +34,11 @@ try {
       break
     }
     case 'list': {
-      for (const task of database.prepare('SELECT id, title, done FROM tasks ORDER BY id').iterate()) {
+      const tasks = database.prepare(
+        'SELECT id, title, done FROM tasks WHERE (? IS NULL OR done = ?) ORDER BY id'
+      )
+      const filter = listFilter ?? null
+      for (const task of tasks.iterate(filter, filter)) {
         console.log(JSON.stringify({ ...task, done: Boolean(task.done) }))
       }
       break

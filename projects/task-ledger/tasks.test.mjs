@@ -40,6 +40,21 @@ test('reopens a completed task and reports missing IDs', t => {
   assert.equal(run('reopen', '2').status, 1)
 })
 
+test('filters pending and finished tasks while preserving ID order', t => {
+  const { run } = fixture(t)
+  for (const title of ['First', 'Second', 'Third']) assert.equal(run('add', title).status, 0)
+  assert.equal(run('done', '2').status, 0)
+  const list = (...args) => {
+    const result = run('list', ...args)
+    assert.equal(result.status, 0)
+    return result.stdout.trim().split('\n').map(line => JSON.parse(line).id)
+  }
+  assert.deepEqual(list(), [1, 2, 3])
+  assert.deepEqual(list('open'), [1, 3])
+  assert.deepEqual(list('done'), [2])
+  assert.equal(run('list', 'unknown').status, 1)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
