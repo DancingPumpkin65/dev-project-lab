@@ -55,6 +55,19 @@ test('filters pending and finished tasks while preserving ID order', t => {
   assert.equal(run('list', 'unknown').status, 1)
 })
 
+test('renames only the selected title and rejects invalid updates', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'Old title').status, 0)
+  assert.equal(run('done', '1').status, 0)
+  assert.equal(run('rename', '1', '  ').status, 1)
+  assert.equal(run('rename', '01', 'Wrong').status, 1)
+  assert.equal(run('rename', '2', 'Missing').status, 1)
+  assert.equal(run('rename', '1', "Review Alex's draft").stdout.trim(), '1')
+  assert.deepEqual(JSON.parse(run('list').stdout), {
+    id: 1, title: "Review Alex's draft", done: true
+  })
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)

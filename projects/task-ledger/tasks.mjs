@@ -4,17 +4,19 @@ const [file, command, ...args] = process.argv.slice(2)
 let database
 try {
   const value = args.join(' ').trim()
-  const id = Number(value)
-  const validId = args.length === 1 && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(id)
+  const id = Number(args[0])
+  const validId = /^[1-9][0-9]*$/.test(args[0] ?? '') && Number.isSafeInteger(id)
+  const newTitle = args.slice(1).join(' ').trim()
   const listFilter = args.length === 1 ? { open: 0, done: 1 }[value] : undefined
   const valid = {
     add: Boolean(value),
     list: args.length === 0 || Number.isInteger(listFilter),
-    done: validId,
-    reopen: validId
+    done: validId && args.length === 1,
+    reopen: validId && args.length === 1,
+    rename: validId && Boolean(newTitle)
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT)')
   }
 
   database = new DatabaseSync(file)
@@ -41,6 +43,12 @@ try {
       for (const task of tasks.iterate(filter, filter)) {
         console.log(JSON.stringify({ ...task, done: Boolean(task.done) }))
       }
+      break
+    }
+    case 'rename': {
+      const result = database.prepare('UPDATE tasks SET title = ? WHERE id = ?').run(newTitle, id)
+      if (!result.changes) throw new Error('Task not found')
+      console.log(id)
       break
     }
     case 'done':

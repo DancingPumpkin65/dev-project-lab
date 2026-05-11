@@ -9,6 +9,6 @@ node projects/task-ledger/tasks.mjs tasks.sqlite done 1
 node --test projects/task-ledger/tasks.test.mjs
 ```
 
-On a fresh database, the first command prints ID `1`. The list prints one JSON object per task in ID order. Use `list open` for pending tasks or `list done` for completed tasks. Use `reopen 1` to make a completed task pending again. Both `done` and `reopen` print the affected ID and are safe to repeat. Invalid commands and missing IDs exit with status 1. Keep the database file to retain your tasks.
+On a fresh database, the first command prints ID `1`. The list prints one JSON object per task in ID order. Use `list open` for pending tasks or `list done` for completed tasks. Use `reopen 1` to make a completed task pending again. Both `done` and `reopen` print the affected ID and are safe to repeat. Use `rename 1 "Review the draft"` to change a title while retaining its completion status. Invalid commands and missing IDs exit with status 1. Keep the database file to retain your tasks.
 
 Inspired by [todo.txt-cli](https://github.com/todotxt/todo.txt-cli). The SQLite format, code and tests are original.
