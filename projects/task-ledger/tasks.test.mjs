@@ -68,6 +68,23 @@ test('renames only the selected title and rejects invalid updates', t => {
   })
 })
 
+test('reports zero counts for an empty ledger and tracks state transitions', t => {
+  const { run } = fixture(t)
+  const stats = () => {
+    const result = run('stats')
+    assert.equal(result.status, 0)
+    return JSON.parse(result.stdout)
+  }
+  assert.deepEqual(stats(), { total: 0, open: 0, done: 0 })
+  assert.equal(run('add', 'Read').status, 0)
+  assert.equal(run('add', 'Write').status, 0)
+  assert.equal(run('done', '1').status, 0)
+  assert.deepEqual(stats(), { total: 2, open: 1, done: 1 })
+  assert.equal(run('reopen', '1').status, 0)
+  assert.deepEqual(stats(), { total: 2, open: 2, done: 0 })
+  assert.equal(run('stats', 'extra').status, 1)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)

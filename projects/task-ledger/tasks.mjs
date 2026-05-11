@@ -13,10 +13,11 @@ try {
     list: args.length === 0 || Number.isInteger(listFilter),
     done: validId && args.length === 1,
     reopen: validId && args.length === 1,
-    rename: validId && Boolean(newTitle)
+    rename: validId && Boolean(newTitle),
+    stats: args.length === 0
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats)')
   }
 
   database = new DatabaseSync(file)
@@ -43,6 +44,13 @@ try {
       for (const task of tasks.iterate(filter, filter)) {
         console.log(JSON.stringify({ ...task, done: Boolean(task.done) }))
       }
+      break
+    }
+    case 'stats': {
+      const counts = database.prepare(
+        'SELECT count(*) AS total, count(*) FILTER (WHERE done = 1) AS done FROM tasks'
+      ).get()
+      console.log(JSON.stringify({ total: counts.total, open: counts.total - counts.done, done: counts.done }))
       break
     }
     case 'rename': {
