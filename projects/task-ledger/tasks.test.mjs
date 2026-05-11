@@ -30,6 +30,16 @@ test('persists tasks across runs and completes them idempotently', t => {
   ])
 })
 
+test('reopens a completed task and reports missing IDs', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'Read').status, 0)
+  assert.equal(run('done', '1').status, 0)
+  assert.equal(run('reopen', '1').status, 0)
+  assert.equal(run('reopen', '1').status, 0)
+  assert.equal(JSON.parse(run('list').stdout).done, false)
+  assert.equal(run('reopen', '2').status, 1)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)

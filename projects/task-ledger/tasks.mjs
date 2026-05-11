@@ -5,13 +5,15 @@ let database
 try {
   const value = args.join(' ').trim()
   const id = Number(value)
+  const validId = args.length === 1 && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(id)
   const valid = {
     add: Boolean(value),
     list: args.length === 0,
-    done: args.length === 1 && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(id)
+    done: validId,
+    reopen: validId
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list | done ID)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list | done ID | reopen ID)')
   }
 
   database = new DatabaseSync(file)
@@ -36,8 +38,10 @@ try {
       }
       break
     }
-    case 'done': {
-      const result = database.prepare('UPDATE tasks SET done = 1 WHERE id = ?').run(id)
+    case 'done':
+    case 'reopen': {
+      const done = Number(command === 'done')
+      const result = database.prepare('UPDATE tasks SET done = ? WHERE id = ?').run(done, id)
       if (!result.changes) throw new Error('Task not found')
       console.log(id)
       break
