@@ -4,6 +4,7 @@ Use Node.js 24 or newer. No package install is required. Run from the repository
 
 ```sh
 node projects/unit-converter/convert.mjs 2 km m
+node projects/unit-converter/convert.mjs --list
 node --test projects/unit-converter/convert.test.mjs
 ```
 

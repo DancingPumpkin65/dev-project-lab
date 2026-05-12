@@ -1,14 +1,14 @@
 import { pathToFileURL } from 'node:url'
 
-const groups = [
-  new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048]]),
-  new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
-  new Map([['s', 1], ['min', 60], ['h', 3600]]),
-  new Map([
+const groups = {
+  length: new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048]]),
+  mass: new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
+  time: new Map([['s', 1], ['min', 60], ['h', 3600]]),
+  data: new Map([
     ['bit', 1 / 8], ['B', 1], ['kB', 1000], ['MB', 1000 ** 2], ['GB', 1000 ** 3],
     ['KiB', 1024], ['MiB', 1024 ** 2], ['GiB', 1024 ** 3]
   ])
-]
+}
 
 const temperatures = new Map([
   ['C', { zero: -273.15, scale: 1 }],
@@ -24,7 +24,7 @@ function convertTemperature(value, from, to) {
 
 export function convert(value, from, to) {
   if (!Number.isFinite(value)) throw new Error('Enter a finite number')
-  const group = groups.find(group => group.has(from) && group.has(to))
+  const group = Object.values(groups).find(group => group.has(from) && group.has(to))
   const temperature = temperatures.has(from) && temperatures.has(to)
   if (!group && !temperature) throw new Error('Use two supported units of the same kind')
   const result = temperature
@@ -37,10 +37,16 @@ export function convert(value, from, to) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [value, from, to] = process.argv.slice(2)
-    if (process.argv.length !== 5 || !value.trim()) {
-      throw new Error('Usage: node convert.mjs VALUE FROM TO')
+    if (process.argv.length === 3 && value === '--list') {
+      for (const [name, units] of Object.entries({ ...groups, temperature: temperatures })) {
+        console.log(`${name}: ${[...units.keys()].join(' ')}`)
+      }
+    } else {
+      if (process.argv.length !== 5 || !value.trim()) {
+        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list)')
+      }
+      console.log(convert(Number(value), from, to))
     }
-    console.log(convert(Number(value), from, to))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

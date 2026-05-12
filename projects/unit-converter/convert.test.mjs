@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { convert } from './convert.mjs'
 
 test('converts length, mass and time', () => {
@@ -25,6 +27,17 @@ test('distinguishes decimal bytes, binary bytes and bits', () => {
   assert.equal(convert(1, 'KiB', 'B'), 1024)
   assert.equal(convert(2, 'GiB', 'MiB'), 2048)
   assert.throws(() => convert(1, 'kb', 'B'), /supported/)
+})
+
+test('CLI lists supported units and rejects extra list arguments', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' })
+  const list = run('--list')
+  assert.equal(list.status, 0)
+  assert.match(list.stdout, /^length: m km cm mi ft$/m)
+  assert.match(list.stdout, /^temperature: C F K$/m)
+  assert.match(list.stdout, /^data: .*MiB/m)
+  assert.equal(run('--list', 'extra').status, 1)
 })
 
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
