@@ -3,7 +3,11 @@ import { pathToFileURL } from 'node:url'
 const groups = [
   new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048]]),
   new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
-  new Map([['s', 1], ['min', 60], ['h', 3600]])
+  new Map([['s', 1], ['min', 60], ['h', 3600]]),
+  new Map([
+    ['bit', 1 / 8], ['B', 1], ['kB', 1000], ['MB', 1000 ** 2], ['GB', 1000 ** 3],
+    ['KiB', 1024], ['MiB', 1024 ** 2], ['GiB', 1024 ** 3]
+  ])
 ]
 
 const temperatures = new Map([

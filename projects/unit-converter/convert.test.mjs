@@ -19,6 +19,14 @@ test('converts temperature offsets and enforces absolute zero', () => {
   assert.throws(() => convert(0, 'K', 'm'), /same kind/)
 })
 
+test('distinguishes decimal bytes, binary bytes and bits', () => {
+  assert.equal(convert(8, 'bit', 'B'), 1)
+  assert.equal(convert(1, 'kB', 'B'), 1000)
+  assert.equal(convert(1, 'KiB', 'B'), 1024)
+  assert.equal(convert(2, 'GiB', 'MiB'), 2048)
+  assert.throws(() => convert(1, 'kb', 'B'), /supported/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)
