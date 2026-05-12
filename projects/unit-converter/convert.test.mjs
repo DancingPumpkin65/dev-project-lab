@@ -40,6 +40,20 @@ test('CLI lists supported units and rejects extra list arguments', () => {
   assert.equal(run('--list', 'extra').status, 1)
 })
 
+test('batch CLI converts in input order and reports invalid values without partial output', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (input, from = 'km', to = 'm') =>
+    spawnSync(process.execPath, [cli, '--batch', from, to], { encoding: 'utf8', input })
+  assert.deepEqual(JSON.parse(run('[1, -2, 0]').stdout), [1000, -2000, 0])
+  assert.deepEqual(JSON.parse(run('[]').stdout), [])
+  assert.equal(run('[]', 'kg', 'm').status, 1)
+  assert.equal(run('{}').status, 1)
+  const invalid = run('[1, "2"]')
+  assert.equal(invalid.status, 1)
+  assert.equal(invalid.stdout, '')
+  assert.match(invalid.stderr, /Value 2/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)

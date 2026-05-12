@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const groups = {
@@ -41,9 +42,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (const [name, units] of Object.entries({ ...groups, temperature: temperatures })) {
         console.log(`${name}: ${[...units.keys()].join(' ')}`)
       }
+    } else if (process.argv.length === 5 && value === '--batch') {
+      const values = JSON.parse(readFileSync(0, 'utf8'))
+      if (!Array.isArray(values)) throw new Error('Expected a JSON array of numbers')
+      convert(0, from, to)
+      const results = values.map((entry, index) => {
+        try {
+          return convert(entry, from, to)
+        } catch (error) {
+          throw new Error(`Value ${index + 1}: ${error.message}`)
+        }
+      })
+      console.log(JSON.stringify(results))
     } else {
       if (process.argv.length !== 5 || !value.trim()) {
-        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list)')
+        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --batch FROM TO)')
       }
       console.log(convert(Number(value), from, to))
     }

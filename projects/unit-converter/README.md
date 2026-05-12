@@ -10,4 +10,6 @@ node --test projects/unit-converter/convert.test.mjs
 
 The example prints `2000`. Supported units are length (`m km cm mi ft`), mass (`kg g lb oz`), and time (`s min h`). Temperature supports `C`, `F`, and `K` and rejects values below absolute zero. Data sizes support `bit`, `B`, decimal `kB MB GB`, and binary `KiB MiB GiB`. Unit symbols are case-sensitive. Invalid numbers, unsupported conversions and overflow report an error and exit with status 1.
 
+Use `--batch FROM TO` with a JSON array on standard input to convert several numbers. For example, `echo '[1,2]' | node projects/unit-converter/convert.mjs --batch km m` prints `[1000,2000]`. Invalid entries report their one-based position and produce no output.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
