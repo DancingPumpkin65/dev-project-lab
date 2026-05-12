@@ -6,11 +6,26 @@ const groups = [
   new Map([['s', 1], ['min', 60], ['h', 3600]])
 ]
 
+const temperatures = new Map([
+  ['C', { zero: -273.15, scale: 1 }],
+  ['F', { zero: -459.67, scale: 5 / 9 }],
+  ['K', { zero: 0, scale: 1 }]
+])
+
+function convertTemperature(value, from, to) {
+  if (value < from.zero) throw new Error('Temperature is below absolute zero')
+  if (from === to) return value
+  return (value - from.zero) * (from.scale / to.scale) + to.zero
+}
+
 export function convert(value, from, to) {
   if (!Number.isFinite(value)) throw new Error('Enter a finite number')
   const group = groups.find(group => group.has(from) && group.has(to))
-  if (!group) throw new Error('Use two supported units of the same kind')
-  const result = value * (group.get(from) / group.get(to))
+  const temperature = temperatures.has(from) && temperatures.has(to)
+  if (!group && !temperature) throw new Error('Use two supported units of the same kind')
+  const result = temperature
+    ? convertTemperature(value, temperatures.get(from), temperatures.get(to))
+    : value * (group.get(from) / group.get(to))
   if (!Number.isFinite(result)) throw new Error('Result is outside the numeric range')
   return result
 }
