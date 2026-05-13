@@ -1,8 +1,10 @@
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
-export async function inspect(lines) {
+export async function inspect(lines, { required = [] } = {}) {
+  const requiredFields = new Set(required)
   let records = 0
   let lineNumber = 0
   const fields = new Map()
@@ -18,6 +20,12 @@ export async function inspect(lines) {
     }
     if (!row || typeof row !== 'object' || Array.isArray(row)) {
       throw new Error(`Line ${lineNumber}: expected a JSON object`)
+    }
+
+    for (const name of requiredFields) {
+      if (!Object.hasOwn(row, name)) {
+        throw new Error(`Line ${lineNumber}: missing required field ${JSON.stringify(name)}`)
+      }
     }
 
     records++
@@ -43,13 +51,19 @@ export async function inspect(lines) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.length !== 3) throw new Error('Usage: node inspect.mjs (FILE | -)')
-    const file = process.argv[2]
+    const { values, positionals } = parseArgs({
+      options: { require: { type: 'string', multiple: true } },
+      allowPositionals: true
+    })
+    if (positionals.length !== 1) {
+      throw new Error('Usage: node inspect.mjs [--require FIELD] (FILE | -)')
+    }
+    const [file] = positionals
     const input = file === '-' ? process.stdin : createReadStream(file)
     input.setEncoding('utf8')
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
-      console.log(JSON.stringify(await inspect(lines), null, 2))
+      console.log(JSON.stringify(await inspect(lines, { required: values.require }), null, 2))
     } finally {
       lines.close()
       input.destroy()

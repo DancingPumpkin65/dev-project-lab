@@ -25,9 +25,19 @@ test('rejects non-objects and reports physical line numbers', async () => {
   await assert.rejects(inspect(['[]']), /Line 1: expected a JSON object/)
 })
 
+test('checks required fields as own properties and accepts null', async () => {
+  const result = await inspect(['{"city":null,"__proto__":1}'], {
+    required: ['city', '__proto__', 'city']
+  })
+  assert.equal(result.records, 1)
+  await assert.rejects(inspect(['{"city":"Rabat"}', '', '{}'], { required: ['city'] }),
+    /Line 3: missing required field "city"/)
+  await assert.rejects(inspect(['{}'], { required: ['__proto__'] }), /missing required field/)
+})
+
 test('CLI streams standard input and reports errors before emitting a report', () => {
   const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
-  const run = input => spawnSync(process.execPath, [cli, '-'], { encoding: 'utf8', input })
+  const run = (input, ...args) => spawnSync(process.execPath, [cli, ...args, '-'], { encoding: 'utf8', input })
   const good = run('{"name":"Rabat"}\n{"name":"Tangier"}')
   assert.equal(good.status, 0)
   assert.equal(JSON.parse(good.stdout).records, 2)
@@ -35,6 +45,10 @@ test('CLI streams standard input and reports errors before emitting a report', (
   assert.equal(bad.status, 1)
   assert.equal(bad.stdout, '')
   assert.match(bad.stderr, /Line 2/)
+  assert.equal(run('{"name":"Rabat"}', '--require', 'name').status, 0)
+  const missing = run('{}', '--require', 'name')
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /missing required field "name"/)
 })
 
 test('CLI reads CRLF files and fails without emitting partial results', t => {
