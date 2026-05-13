@@ -35,6 +35,17 @@ test('checks required fields as own properties and accepts null', async () => {
   await assert.rejects(inspect(['{}'], { required: ['__proto__'] }), /missing required field/)
 })
 
+test('reports selected fields, including requested fields absent from every record', async () => {
+  const result = await inspect(['{"a":true,"b":1}', '{"b":2}'], { selected: ['missing', 'a', 'a'] })
+  assert.deepEqual(result, {
+    records: 2,
+    fields: [
+      { name: 'a', present: 1, missing: 1, types: { boolean: 1 } },
+      { name: 'missing', present: 0, missing: 2, types: {} }
+    ]
+  })
+})
+
 test('CLI streams standard input and reports errors before emitting a report', () => {
   const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
   const run = (input, ...args) => spawnSync(process.execPath, [cli, ...args, '-'], { encoding: 'utf8', input })
@@ -46,6 +57,8 @@ test('CLI streams standard input and reports errors before emitting a report', (
   assert.equal(bad.stdout, '')
   assert.match(bad.stderr, /Line 2/)
   assert.equal(run('{"name":"Rabat"}', '--require', 'name').status, 0)
+  const selected = run('{"ignore":1}', '--field', 'keep')
+  assert.deepEqual(JSON.parse(selected.stdout).fields, [{ name: 'keep', present: 0, missing: 1, types: {} }])
   const missing = run('{}', '--require', 'name')
   assert.equal(missing.status, 1)
   assert.match(missing.stderr, /missing required field "name"/)

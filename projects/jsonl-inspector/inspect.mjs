@@ -3,11 +3,12 @@ import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
-export async function inspect(lines, { required = [] } = {}) {
+export async function inspect(lines, { required = [], selected } = {}) {
   const requiredFields = new Set(required)
   let records = 0
   let lineNumber = 0
   const fields = new Map()
+  for (const name of selected ?? []) fields.set(name, { present: 0, types: {} })
 
   for await (const line of lines) {
     lineNumber++
@@ -30,7 +31,10 @@ export async function inspect(lines, { required = [] } = {}) {
 
     records++
     for (const [name, value] of Object.entries(row)) {
-      if (!fields.has(name)) fields.set(name, { present: 0, types: {} })
+      if (!fields.has(name)) {
+        if (selected) continue
+        fields.set(name, { present: 0, types: {} })
+      }
       const field = fields.get(name)
       let type = typeof value
       if (value === null) type = 'null'
@@ -52,18 +56,22 @@ export async function inspect(lines, { required = [] } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { require: { type: 'string', multiple: true } },
+      options: {
+        require: { type: 'string', multiple: true },
+        field: { type: 'string', multiple: true }
+      },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node inspect.mjs [--require FIELD] (FILE | -)')
+      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] (FILE | -)')
     }
     const [file] = positionals
     const input = file === '-' ? process.stdin : createReadStream(file)
     input.setEncoding('utf8')
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
-      console.log(JSON.stringify(await inspect(lines, { required: values.require }), null, 2))
+      const report = await inspect(lines, { required: values.require, selected: values.field })
+      console.log(JSON.stringify(report, null, 2))
     } finally {
       lines.close()
       input.destroy()
