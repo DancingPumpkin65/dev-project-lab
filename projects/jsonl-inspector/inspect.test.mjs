@@ -64,6 +64,18 @@ test('CLI streams standard input and reports errors before emitting a report', (
   assert.match(missing.stderr, /missing required field "name"/)
 })
 
+test('CLI type rules check present fields even outside the report projection', () => {
+  const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+  const run = (input, ...args) => spawnSync(process.execPath, [cli, '-', ...args], { encoding: 'utf8', input })
+  assert.equal(run('{}\n{"a=b":[]}', '--type', 'a=b=array').status, 0)
+  assert.equal(run('{}', '--type', 'city=unknown').status, 1)
+  assert.equal(run('{}', '--type', 'city=number', '--type', 'city=string').status, 1)
+  const wrong = run('{"city":true}', '--type', 'city=string', '--field', 'other')
+  assert.equal(wrong.status, 1)
+  assert.equal(wrong.stdout, '')
+  assert.match(wrong.stderr, /Line 1: field "city" expected string, got boolean/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

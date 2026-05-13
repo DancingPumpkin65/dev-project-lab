@@ -11,4 +11,6 @@ The sample reports three records. Each top-level field shows how many records co
 
 Use `--require FIELD` to reject records that omit a field. You can repeat the option. An explicitly present `null` counts as present. Use `--field FIELD` one or more times to limit the report. A selected field missing from every record still appears with a zero present count.
 
+Use `--type FIELD=TYPE` to check present values against a JSON type (`array`, `boolean`, `null`, `number`, `object`, or `string`). The option can be repeated. Combine it with `--require` when the field must also be present. Validation checks all records even if the report selects different fields.
+
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.
