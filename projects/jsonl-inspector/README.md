@@ -7,6 +7,6 @@ node projects/jsonl-inspector/inspect.mjs projects/jsonl-inspector/example.jsonl
 node --test projects/jsonl-inspector/inspect.test.mjs
 ```
 
-The sample reports three records. Each top-level field shows how many records contain it, how many omit it, and how often each JSON type occurs. For example, `mm` is present twice, missing once, and has one number and one null. Input is streamed from a UTF-8 file. Blank lines are skipped. Invalid JSON or a non-object record reports its line number and exits with status 1.
+The sample reports three records. Each top-level field shows how many records contain it, how many omit it, and how often each JSON type occurs. For example, `mm` is present twice, missing once, and has one number and one null. Input is streamed from a UTF-8 file. Pass `-` as the file argument to inspect data piped to standard input. Blank lines are skipped. Invalid JSON or a non-object record reports its line number and exits with status 1.
 
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.

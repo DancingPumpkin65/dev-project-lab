@@ -43,8 +43,10 @@ export async function inspect(lines) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.length !== 3) throw new Error('Usage: node inspect.mjs FILE')
-    const input = createReadStream(process.argv[2], { encoding: 'utf8' })
+    if (process.argv.length !== 3) throw new Error('Usage: node inspect.mjs (FILE | -)')
+    const file = process.argv[2]
+    const input = file === '-' ? process.stdin : createReadStream(file)
+    input.setEncoding('utf8')
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
       console.log(JSON.stringify(await inspect(lines), null, 2))

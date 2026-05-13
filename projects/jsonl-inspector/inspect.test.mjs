@@ -25,6 +25,18 @@ test('rejects non-objects and reports physical line numbers', async () => {
   await assert.rejects(inspect(['[]']), /Line 1: expected a JSON object/)
 })
 
+test('CLI streams standard input and reports errors before emitting a report', () => {
+  const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+  const run = input => spawnSync(process.execPath, [cli, '-'], { encoding: 'utf8', input })
+  const good = run('{"name":"Rabat"}\n{"name":"Tangier"}')
+  assert.equal(good.status, 0)
+  assert.equal(JSON.parse(good.stdout).records, 2)
+  const bad = run('{}\nnull')
+  assert.equal(bad.status, 1)
+  assert.equal(bad.stdout, '')
+  assert.match(bad.stderr, /Line 2/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
