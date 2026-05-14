@@ -9,7 +9,7 @@ node --test projects/expense-summary/summary.test.mjs
 
 The sample produces a total of `5.25`, with `3.25` for Food and `2.00` for Transit. Supply a UTF-8 JSON array of records with a `category` string and an `amount` string with exactly two decimal places. Use a single currency per file. Negative amounts represent refunds. Output amounts are strings to preserve precision.
 
-Add a `date` in `YYYY-MM-DD` format to each record before using `--since DATE` or `--until DATE`. Both boundaries are inclusive. The date filters require every record to have a valid date.
+Add a `date` in `YYYY-MM-DD` format to each record before using `--since DATE` or `--until DATE`. Both boundaries are inclusive. The date filters require every record to have a valid date. Use `--monthly` on dated records to include a chronological list of monthly totals after applying all filters.
 
 Use `--category NAME` to include only an exact category name. Repeat the option to include several categories. Matching is case-sensitive and ignores leading and trailing spaces.
 

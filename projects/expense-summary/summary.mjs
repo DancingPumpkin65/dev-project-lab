@@ -14,7 +14,7 @@ function isDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function summarize(rows, { since, until, category: requested = [] } = {}) {
+export function summarize(rows, { since, until, category: requested = [], monthly = false } = {}) {
   const selected = new Set(requested.map(name => name.trim()))
   if (selected.has('')) throw new Error('Category filters cannot be blank')
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
@@ -24,6 +24,7 @@ export function summarize(rows, { since, until, category: requested = [] } = {})
   if (since && until && since > until) throw new Error('Start date must be on or before end date')
   let total = 0n
   const categories = new Map()
+  const months = new Map()
 
   for (const [index, row] of rows.entries()) {
     const category = typeof row?.category === 'string' ? row.category.trim() : ''
@@ -31,23 +32,34 @@ export function summarize(rows, { since, until, category: requested = [] } = {})
     if (!category || typeof amount !== 'string' || !/^-?\d+\.\d{2}$/.test(amount)) {
       throw new Error(`Expense ${index + 1}: expected a category and a decimal amount with two places`)
     }
-    if (since || until) {
-      if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for date filtering`)
+    if (since || until || monthly) {
+      if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for this report`)
       if ((since && row.date < since) || (until && row.date > until)) continue
     }
     if (selected.size && !selected.has(category)) continue
     const cents = BigInt(amount.replace('.', ''))
     total += cents
     categories.set(category, (categories.get(category) ?? 0n) + cents)
+    if (monthly) {
+      const month = row.date.slice(0, 7)
+      months.set(month, (months.get(month) ?? 0n) + cents)
+    }
   }
 
-  return {
+  const report = {
     total: decimal(total),
     categories: [...categories.keys()].sort().map(category => ({
       category,
       total: decimal(categories.get(category))
     }))
   }
+  if (monthly) {
+    report.months = [...months.keys()].sort().map(month => ({
+      month,
+      total: decimal(months.get(month))
+    }))
+  }
+  return report
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -56,12 +68,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       options: {
         since: { type: 'string' },
         until: { type: 'string' },
-        category: { type: 'string', multiple: true }
+        category: { type: 'string', multiple: true },
+        monthly: { type: 'boolean' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] EXPENSES.json')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] EXPENSES.json')
     }
     const source = await readFile(positionals[0], 'utf8')
     console.log(JSON.stringify(summarize(JSON.parse(source), values), null, 2))

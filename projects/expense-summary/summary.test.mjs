@@ -54,6 +54,21 @@ test('filters multiple exact category names without double counting', () => {
   assert.throws(() => summarize(rows, { category: [' '] }), /cannot be blank/)
 })
 
+test('groups selected dated expenses and refunds by month in calendar order', () => {
+  const result = summarize([
+    { category: 'Food', amount: '3.00', date: '2025-03-01' },
+    { category: 'Food', amount: '2.50', date: '2025-02-20' },
+    { category: 'Food', amount: '-1.25', date: '2025-02-21' },
+    { category: 'Transit', amount: '4.00', date: '2025-02-20' }
+  ], { monthly: true, category: ['Food'] })
+  assert.deepEqual(result.months, [
+    { month: '2025-02', total: '1.25' }, { month: '2025-03', total: '3.00' }
+  ])
+  assert.equal(result.total, '4.25')
+  assert.throws(() => summarize([{ category: 'Food', amount: '1.00' }], { monthly: true }),
+    /Expense 1.*valid date/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
