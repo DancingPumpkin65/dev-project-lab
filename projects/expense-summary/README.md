@@ -11,6 +11,8 @@ The sample produces a total of `5.25`, with `3.25` for Food and `2.00` for Trans
 
 Add a `date` in `YYYY-MM-DD` format to each record before using `--since DATE` or `--until DATE`. Both boundaries are inclusive. The date filters require every record to have a valid date.
 
+Use `--category NAME` to include only an exact category name. Repeat the option to include several categories. Matching is case-sensitive and ignores leading and trailing spaces.
+
 Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
 
 Inspired by [Ledger](https://github.com/ledger/ledger)'s reporting from local text files. The report, input format, implementation and tests are original.

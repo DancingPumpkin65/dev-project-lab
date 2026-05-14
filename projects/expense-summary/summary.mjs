@@ -14,7 +14,9 @@ function isDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function summarize(rows, { since, until } = {}) {
+export function summarize(rows, { since, until, category: requested = [] } = {}) {
+  const selected = new Set(requested.map(name => name.trim()))
+  if (selected.has('')) throw new Error('Category filters cannot be blank')
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
   if ((since !== undefined && !isDate(since)) || (until !== undefined && !isDate(until))) {
     throw new Error('Expected a valid YYYY-MM-DD date')
@@ -33,6 +35,7 @@ export function summarize(rows, { since, until } = {}) {
       if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for date filtering`)
       if ((since && row.date < since) || (until && row.date > until)) continue
     }
+    if (selected.size && !selected.has(category)) continue
     const cents = BigInt(amount.replace('.', ''))
     total += cents
     categories.set(category, (categories.get(category) ?? 0n) + cents)
@@ -50,11 +53,15 @@ export function summarize(rows, { since, until } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { since: { type: 'string' }, until: { type: 'string' } },
+      options: {
+        since: { type: 'string' },
+        until: { type: 'string' },
+        category: { type: 'string', multiple: true }
+      },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] EXPENSES.json')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] EXPENSES.json')
     }
     const source = await readFile(positionals[0], 'utf8')
     console.log(JSON.stringify(summarize(JSON.parse(source), values), null, 2))

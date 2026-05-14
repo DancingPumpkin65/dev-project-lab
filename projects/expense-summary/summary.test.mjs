@@ -41,13 +41,27 @@ test('filters by inclusive calendar dates and rejects ambiguous periods', () => 
     /Expense 1.*valid date/)
 })
 
+test('filters multiple exact category names without double counting', () => {
+  const rows = [
+    { category: 'Food ', amount: '1.00' },
+    { category: 'food', amount: '2.00' },
+    { category: 'Transit', amount: '3.00' }
+  ]
+  assert.deepEqual(summarize(rows, { category: [' Food', 'Food', 'Transit'] }), {
+    total: '4.00', categories: [{ category: 'Food', total: '1.00' }, { category: 'Transit', total: '3.00' }]
+  })
+  assert.equal(summarize(rows, { category: ['Missing'] }).total, '0.00')
+  assert.throws(() => summarize(rows, { category: [' '] }), /cannot be blank/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
-  const run = file => spawnSync(process.execPath, [cli, file], { encoding: 'utf8' })
+  const run = (file, ...args) => spawnSync(process.execPath, [cli, file, ...args], { encoding: 'utf8' })
   const report = run(sample)
   assert.equal(report.status, 0)
   assert.equal(JSON.parse(report.stdout).total, '5.25')
+  assert.equal(JSON.parse(run(sample, '--category', 'Transit').stdout).total, '2.00')
   const failure = run(sample + '.missing')
   assert.equal(failure.status, 1)
   assert.equal(failure.stdout, '')
