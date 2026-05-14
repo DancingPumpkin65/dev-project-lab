@@ -9,6 +9,8 @@ node --test projects/expense-summary/summary.test.mjs
 
 The sample produces a total of `5.25`, with `3.25` for Food and `2.00` for Transit. Supply a UTF-8 JSON array of records with a `category` string and an `amount` string with exactly two decimal places. Use a single currency per file. Negative amounts represent refunds. Output amounts are strings to preserve precision.
 
+Add a `date` in `YYYY-MM-DD` format to each record before using `--since DATE` or `--until DATE`. Both boundaries are inclusive. The date filters require every record to have a valid date.
+
 Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
 
 Inspired by [Ledger](https://github.com/ledger/ledger)'s reporting from local text files. The report, input format, implementation and tests are original.

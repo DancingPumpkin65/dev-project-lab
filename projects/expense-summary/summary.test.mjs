@@ -27,6 +27,20 @@ test('rejects invalid input and identifies the record', () => {
   }
 })
 
+test('filters by inclusive calendar dates and rejects ambiguous periods', () => {
+  const rows = [
+    { category: 'Food', amount: '1.00', date: '2024-02-28' },
+    { category: 'Food', amount: '2.00', date: '2024-02-29' },
+    { category: 'Food', amount: '3.00', date: '2024-03-01' }
+  ]
+  assert.equal(summarize(rows, { since: '2024-02-29', until: '2024-03-01' }).total, '5.00')
+  assert.equal(summarize(rows, { until: '2024-02-29' }).total, '3.00')
+  assert.throws(() => summarize(rows, { since: '2023-02-29' }), /valid YYYY-MM-DD/)
+  assert.throws(() => summarize(rows, { since: '2024-03-02', until: '2024-03-01' }), /Start date/)
+  assert.throws(() => summarize([{ category: 'Food', amount: '1.00' }], { since: '2024-01-01' }),
+    /Expense 1.*valid date/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))

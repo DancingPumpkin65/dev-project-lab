@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
 function decimal(cents) {
   const magnitude = cents < 0n ? -cents : cents
@@ -7,8 +8,18 @@ function decimal(cents) {
   return (cents < 0n ? '-' : '') + digits.slice(0, -2) + '.' + digits.slice(-2)
 }
 
-export function summarize(rows) {
+function isDate(value) {
+  if (typeof value !== 'string' || value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
+}
+
+export function summarize(rows, { since, until } = {}) {
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
+  if ((since !== undefined && !isDate(since)) || (until !== undefined && !isDate(until))) {
+    throw new Error('Expected a valid YYYY-MM-DD date')
+  }
+  if (since && until && since > until) throw new Error('Start date must be on or before end date')
   let total = 0n
   const categories = new Map()
 
@@ -17,6 +28,10 @@ export function summarize(rows) {
     const amount = row?.amount
     if (!category || typeof amount !== 'string' || !/^-?\d+\.\d{2}$/.test(amount)) {
       throw new Error(`Expense ${index + 1}: expected a category and a decimal amount with two places`)
+    }
+    if (since || until) {
+      if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for date filtering`)
+      if ((since && row.date < since) || (until && row.date > until)) continue
     }
     const cents = BigInt(amount.replace('.', ''))
     total += cents
@@ -34,9 +49,15 @@ export function summarize(rows) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.length !== 3) throw new Error('Usage: node summary.mjs EXPENSES.json')
-    const source = await readFile(process.argv[2], 'utf8')
-    console.log(JSON.stringify(summarize(JSON.parse(source)), null, 2))
+    const { values, positionals } = parseArgs({
+      options: { since: { type: 'string' }, until: { type: 'string' } },
+      allowPositionals: true
+    })
+    if (positionals.length !== 1) {
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] EXPENSES.json')
+    }
+    const source = await readFile(positionals[0], 'utf8')
+    console.log(JSON.stringify(summarize(JSON.parse(source), values), null, 2))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
