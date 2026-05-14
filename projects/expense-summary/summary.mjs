@@ -14,7 +14,7 @@ function isDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function summarize(rows, { since, until, category: requested = [], monthly = false } = {}) {
+export function summarize(rows, { since, until, category: requested = [], monthly = false, budget } = {}) {
   const selected = new Set(requested.map(name => name.trim()))
   if (selected.has('')) throw new Error('Category filters cannot be blank')
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
@@ -22,6 +22,9 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     throw new Error('Expected a valid YYYY-MM-DD date')
   }
   if (since && until && since > until) throw new Error('Start date must be on or before end date')
+  if (budget !== undefined && (typeof budget !== 'string' || !/^\d+\.\d{2}$/.test(budget))) {
+    throw new Error('Budget must be a nonnegative decimal amount with two places')
+  }
   let total = 0n
   const categories = new Map()
   const months = new Map()
@@ -59,6 +62,14 @@ export function summarize(rows, { since, until, category: requested = [], monthl
       total: decimal(months.get(month))
     }))
   }
+  if (budget !== undefined) {
+    const limit = BigInt(budget.replace('.', ''))
+    report.budget = {
+      limit: decimal(limit),
+      remaining: decimal(limit - total),
+      exceeded: total > limit
+    }
+  }
   return report
 }
 
@@ -69,12 +80,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         since: { type: 'string' },
         until: { type: 'string' },
         category: { type: 'string', multiple: true },
-        monthly: { type: 'boolean' }
+        monthly: { type: 'boolean' },
+        budget: { type: 'string' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] EXPENSES.json')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] EXPENSES.json')
     }
     const source = await readFile(positionals[0], 'utf8')
     console.log(JSON.stringify(summarize(JSON.parse(source), values), null, 2))

@@ -69,6 +69,20 @@ test('groups selected dated expenses and refunds by month in calendar order', ()
     /Expense 1.*valid date/)
 })
 
+test('reports an exact budget balance after filters and refunds', () => {
+  const rows = [
+    { category: 'Food', amount: '1.20' },
+    { category: 'Food', amount: '-0.10' },
+    { category: 'Transit', amount: '5.00' }
+  ]
+  assert.deepEqual(summarize(rows, { budget: '1.10', category: ['Food'] }).budget,
+    { limit: '1.10', remaining: '0.00', exceeded: false })
+  assert.deepEqual(summarize(rows, { budget: '6.09' }).budget,
+    { limit: '6.09', remaining: '-0.01', exceeded: true })
+  assert.throws(() => summarize(rows, { budget: '-1.00' }), /Budget/)
+  assert.throws(() => summarize(rows, { budget: '1.1' }), /Budget/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
@@ -77,6 +91,7 @@ test('CLI reads the sample and reports a missing file', () => {
   assert.equal(report.status, 0)
   assert.equal(JSON.parse(report.stdout).total, '5.25')
   assert.equal(JSON.parse(run(sample, '--category', 'Transit').stdout).total, '2.00')
+  assert.equal(JSON.parse(run(sample, '--budget', '5.00').stdout).budget.exceeded, true)
   const failure = run(sample + '.missing')
   assert.equal(failure.status, 1)
   assert.equal(failure.stdout, '')

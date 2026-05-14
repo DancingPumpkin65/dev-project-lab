@@ -13,6 +13,8 @@ Add a `date` in `YYYY-MM-DD` format to each record before using `--since DATE` o
 
 Use `--category NAME` to include only an exact category name. Repeat the option to include several categories. Matching is case-sensitive and ignores leading and trailing spaces.
 
+Use `--budget AMOUNT` to compare the filtered total against a nonnegative amount with two decimal places. The report includes the limit, remaining balance, and whether expenses exceeded the limit.
+
 Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
 
 Inspired by [Ledger](https://github.com/ledger/ledger)'s reporting from local text files. The report, input format, implementation and tests are original.
