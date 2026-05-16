@@ -18,4 +18,6 @@ Use `node projects/file-checksum/checksum.mjs snapshot ROOT` to include every re
 
 Run `node projects/file-checksum/checksum.mjs verify-manifest ROOT MANIFEST.json` to check each listed file. The JSON report identifies matching, changed, and unreadable files. Exit status is 1 if any file changed or couldn't be read, and 2 if the manifest is invalid or the root cannot be resolved.
 
+Run `node projects/file-checksum/checksum.mjs compare BEFORE.json AFTER.json` to compare two saved manifests without accessing the underlying files. The report lists added, removed, and changed paths. Exit status is 0 for equal manifests, 1 for differences, and 2 for invalid or unreadable input.
+
 Inspired by [RHash](https://github.com/rhash/RHash)'s checksum calculation and verification. The CLI and tests are original.

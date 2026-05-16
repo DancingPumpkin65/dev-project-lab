@@ -84,6 +84,27 @@ test('snapshots nested files in sorted order and handles empty trees', t => {
   assert.equal(run('snapshot', file).status, 2)
 })
 
+test('compares saved manifests without reading the underlying files', t => {
+  const file = fixture(t)
+  const dir = dirname(file)
+  const after = join(dir, 'after.json')
+  const entry = path => ({ path, sha256: abcSHA256 })
+  const save = (path, files) => writeFileSync(path, JSON.stringify({ version: 1, algorithm: 'sha256', files }))
+  save(file, [entry('old'), entry('changed'), entry('same')])
+  save(after, [
+    entry('new'), { ...entry('same'), sha256: abcSHA256.toUpperCase() },
+    { ...entry('changed'), sha256: 'a'.repeat(64) }
+  ])
+  const comparison = run('compare', file, after)
+  assert.equal(comparison.status, 1)
+  assert.deepEqual(JSON.parse(comparison.stdout), {
+    equal: false, added: ['new'], removed: ['old'], changed: ['changed']
+  })
+  assert.equal(run('compare', file, file).status, 0)
+  writeFileSync(after, '{}')
+  assert.equal(run('compare', file, after).status, 2)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

@@ -87,6 +87,21 @@ export async function verifyManifest(directory, manifest) {
   return { ok: results.every(result => result.status === 'match'), files: results }
 }
 
+export function compareManifests(before, after) {
+  const index = manifest => new Map(validateManifest(manifest).map(entry => [entry.path, entry.sha256]))
+  const previous = index(before)
+  const next = index(after)
+  const added = []
+  const removed = []
+  const changed = []
+  for (const path of [...new Set([...previous.keys(), ...next.keys()])].sort()) {
+    if (!previous.has(path)) added.push(path)
+    else if (!next.has(path)) removed.push(path)
+    else if (previous.get(path) !== next.get(path)) changed.push(path)
+  }
+  return { equal: !added.length && !removed.length && !changed.length, added, removed, changed }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [command, file, expected, ...extra] = process.argv.slice(2)
@@ -99,6 +114,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const report = await verifyManifest(file, manifest)
       console.log(JSON.stringify(report, null, 2))
       if (!report.ok) process.exitCode = 1
+    } else if (command === 'compare' && file && expected && !extra.length) {
+      const before = JSON.parse(await readFile(file, 'utf8'))
+      const after = JSON.parse(await readFile(expected, 'utf8'))
+      const report = compareManifests(before, after)
+      console.log(JSON.stringify(report, null, 2))
+      if (!report.equal) process.exitCode = 1
     } else {
       await checkSingle(command, file, expected, extra)
     }
@@ -113,7 +134,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json)')
   }
   const actual = await checksum(file)
   if (command === 'hash') {
