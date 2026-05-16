@@ -43,6 +43,30 @@ test('creates deterministic manifests and rejects unsafe paths', t => {
   }
 })
 
+test('checks every manifest entry and rejects malformed manifests before checking files', t => {
+  const file = fixture(t)
+  const dir = dirname(file)
+  const manifestFile = join(dir, 'manifest.json')
+  writeFileSync(file, 'abc')
+  const entry = { path: 'sample file.bin', sha256: abcSHA256 }
+  const verify = files => {
+    writeFileSync(manifestFile, JSON.stringify({ version: 1, algorithm: 'sha256', files }))
+    return run('verify-manifest', dir, manifestFile)
+  }
+  const initial = verify([entry])
+  assert.equal(initial.status, 0, initial.stderr)
+  assert.deepEqual(JSON.parse(initial.stdout), { ok: true, files: [{ path: entry.path, status: 'match' }] })
+  writeFileSync(file, 'changed')
+  const changed = verify([entry, { ...entry, path: 'missing' }])
+  assert.equal(changed.status, 1)
+  assert.deepEqual(JSON.parse(changed.stdout).files.map(file => file.status), ['mismatch', 'unreadable'])
+  for (const files of [[entry, entry], [{ ...entry, path: '../outside' }], [{ ...entry, sha256: 'bad' }]]) {
+    const invalid = verify(files)
+    assert.equal(invalid.status, 2)
+    assert.equal(invalid.stdout, '')
+  }
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

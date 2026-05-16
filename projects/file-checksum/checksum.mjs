@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { realpath, stat } from 'node:fs/promises'
+import { readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -38,11 +38,50 @@ export async function createManifest(directory, names) {
   return { version: 1, algorithm: 'sha256', files }
 }
 
+function isDigest(value) {
+  return typeof value === 'string' && value.length === 64 && /^[0-9a-f]+$/i.test(value)
+}
+
+function validateManifest(manifest) {
+  if (manifest?.version !== 1 || manifest.algorithm !== 'sha256' || !Array.isArray(manifest.files)) {
+    throw new Error('Expected a version 1 SHA-256 manifest')
+  }
+  const seen = new Set()
+  return manifest.files.map(entry => {
+    const path = manifestPath(entry?.path)
+    if (seen.has(path) || !isDigest(entry.sha256)) {
+      throw new Error(`Invalid or duplicate manifest entry: ${JSON.stringify(path)}`)
+    }
+    seen.add(path)
+    return { path, sha256: entry.sha256.toLowerCase() }
+  })
+}
+
+export async function verifyManifest(directory, manifest) {
+  const files = validateManifest(manifest)
+  const root = await realpath(directory)
+  const results = []
+  for (const { path, sha256 } of files) {
+    try {
+      const actual = await checksum(await resolveManifestFile(root, path))
+      results.push(actual === sha256 ? { path, status: 'match' } : { path, status: 'mismatch', actual })
+    } catch (error) {
+      results.push({ path, status: 'unreadable', error: error.code ?? error.message })
+    }
+  }
+  return { ok: results.every(result => result.status === 'match'), files: results }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [command, file, expected, ...extra] = process.argv.slice(2)
     if (command === 'manifest' && file && expected !== undefined) {
       console.log(JSON.stringify(await createManifest(file, [expected, ...extra]), null, 2))
+    } else if (command === 'verify-manifest' && file && expected && !extra.length) {
+      const manifest = JSON.parse(await readFile(expected, 'utf8'))
+      const report = await verifyManifest(file, manifest)
+      console.log(JSON.stringify(report, null, 2))
+      if (!report.ok) process.exitCode = 1
     } else {
       await checkSingle(command, file, expected, extra)
     }
@@ -53,19 +92,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 async function checkSingle(command, file, expected, extra) {
-    if (extra.length || !file || !(
-      command === 'hash' && expected === undefined ||
-      command === 'verify' && expected?.length === 64 && /^[0-9a-f]+$/i.test(expected)
-    )) {
-      throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE...)')
-    }
-    const actual = await checksum(file)
-    if (command === 'hash') {
-      console.log(actual)
-    } else if (actual === expected.toLowerCase()) {
-      console.log('SHA-256 matches')
-    } else {
-      console.error(`SHA-256 mismatch. Actual: ${actual}`)
-      process.exitCode = 1
-    }
+  if (extra.length || !file || !(
+    command === 'hash' && expected === undefined ||
+    command === 'verify' && isDigest(expected)
+  )) {
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | verify-manifest ROOT MANIFEST.json)')
+  }
+  const actual = await checksum(file)
+  if (command === 'hash') {
+    console.log(actual)
+  } else if (actual === expected.toLowerCase()) {
+    console.log('SHA-256 matches')
+  } else {
+    console.error(`SHA-256 mismatch. Actual: ${actual}`)
+    process.exitCode = 1
+  }
 }
