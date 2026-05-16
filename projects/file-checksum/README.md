@@ -12,4 +12,6 @@ The `hash` command streams the file and prints its lowercase SHA-256 digest. Rep
 
 Exit status indicates success (0), mismatch (1), or invalid arguments or an unreadable file (2).
 
+Run `node projects/file-checksum/checksum.mjs manifest ROOT FILE...` to print a versioned SHA-256 manifest as JSON. Supply file paths relative to `ROOT` using forward slashes. The manifest lists unique paths in sorted order. Redirect the output to save it for later use.
+
 Inspired by [RHash](https://github.com/rhash/RHash)'s checksum calculation and verification. The CLI and tests are original.

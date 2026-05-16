@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { checksum } from './checksum.mjs'
@@ -25,6 +25,22 @@ test('hashes empty and multi-chunk binary files', async t => {
   const bytes = Buffer.alloc(150_000, 255)
   writeFileSync(file, bytes)
   assert.equal(await checksum(file), createHash('sha256').update(bytes).digest('hex'))
+})
+
+test('creates deterministic manifests and rejects unsafe paths', t => {
+  const file = fixture(t)
+  const dir = dirname(file)
+  writeFileSync(file, 'abc')
+  const result = run('manifest', dir, 'sample file.bin', 'sample file.bin')
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout), {
+    version: 1, algorithm: 'sha256', files: [{ path: 'sample file.bin', sha256: abcSHA256 }]
+  })
+  for (const name of ['../outside', '/absolute', 'C:/absolute', 'bad\\path', '.', 'missing']) {
+    const failure = run('manifest', dir, name)
+    assert.equal(failure.status, 2, name)
+    assert.equal(failure.stdout, '', name)
+  }
 })
 
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
