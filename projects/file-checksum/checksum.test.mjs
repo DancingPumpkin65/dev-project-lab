@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -65,6 +65,23 @@ test('checks every manifest entry and rejects malformed manifests before checkin
     assert.equal(invalid.status, 2)
     assert.equal(invalid.stdout, '')
   }
+})
+
+test('snapshots nested files in sorted order and handles empty trees', t => {
+  const file = fixture(t)
+  const dir = dirname(file)
+  const take = () => run('snapshot', dir)
+  assert.deepEqual(JSON.parse(take().stdout).files, [])
+  mkdirSync(join(dir, 'nested'))
+  writeFileSync(file, 'abc')
+  writeFileSync(join(dir, 'nested', 'data'), 'abc')
+  const result = take()
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout).files, [
+    { path: 'nested/data', sha256: abcSHA256 },
+    { path: 'sample file.bin', sha256: abcSHA256 }
+  ])
+  assert.equal(run('snapshot', file).status, 2)
 })
 
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {

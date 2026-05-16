@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { readFile, realpath, stat } from 'node:fs/promises'
+import { readFile, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -36,6 +36,21 @@ export async function createManifest(directory, names) {
     files.push({ path, sha256: await checksum(await resolveManifestFile(root, path)) })
   }
   return { version: 1, algorithm: 'sha256', files }
+}
+
+export async function snapshot(directory) {
+  const root = await realpath(directory)
+  const files = []
+  const pending = ['']
+  while (pending.length) {
+    const folder = pending.pop()
+    for (const entry of await readdir(resolve(root, folder), { withFileTypes: true })) {
+      const path = folder ? folder + '/' + entry.name : entry.name
+      if (entry.isDirectory()) pending.push(manifestPath(path))
+      if (entry.isFile()) files.push(manifestPath(path))
+    }
+  }
+  return createManifest(root, files)
 }
 
 function isDigest(value) {
@@ -77,6 +92,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [command, file, expected, ...extra] = process.argv.slice(2)
     if (command === 'manifest' && file && expected !== undefined) {
       console.log(JSON.stringify(await createManifest(file, [expected, ...extra]), null, 2))
+    } else if (command === 'snapshot' && file && expected === undefined) {
+      console.log(JSON.stringify(await snapshot(file), null, 2))
     } else if (command === 'verify-manifest' && file && expected && !extra.length) {
       const manifest = JSON.parse(await readFile(expected, 'utf8'))
       const report = await verifyManifest(file, manifest)
@@ -96,7 +113,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | verify-manifest ROOT MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json)')
   }
   const actual = await checksum(file)
   if (command === 'hash') {
