@@ -45,4 +45,17 @@ router.post('/', (req, res) => {
     return res.location(`${req.baseUrl}/${encodeURIComponent(id)}`).status(201).json(item);
 });
 
+router.patch('/:id', (req, res) => {
+    const name = itemName(req.body?.name);
+    if (!name) return res.status(400).json({ error: 'Provide a valid name' });
+    const item = itemModel.renameItem(req.params.id, name);
+    if (!item) return res.status(404).json({ error: 'Item not found' });
+    return res.json(item);
+});
+
+router.delete('/:id', (req, res) => {
+    if (!itemModel.deleteItem(req.params.id)) return res.status(404).json({ error: 'Item not found' });
+    return res.status(204).end();
+});
+
 module.exports = router;

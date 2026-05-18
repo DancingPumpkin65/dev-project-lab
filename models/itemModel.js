@@ -25,10 +25,17 @@ const deleteItem = (id) => {
 const findItem = (id) => items.find(item => item.id == id);
 const itemExists = (id) => findItem(id) !== undefined;
 
+const renameItem = (id, name) => {
+    const item = findItem(id);
+    if (item) item.name = name;
+    return item;
+};
+
 module.exports = {
     getAllItems,
     findItem,
     addItem,
     deleteItem,
+    renameItem,
     itemExists
 };

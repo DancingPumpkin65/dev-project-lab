@@ -32,6 +32,7 @@ for (const entry of ['app.js', 'index.js']) {
                 signal: AbortSignal.timeout(3000)
             });
             assert.equal(response.status, status);
+            if (status === 204) return response.text();
             return response.json();
         }
 
@@ -56,7 +57,13 @@ for (const entry of ['app.js', 'index.js']) {
             'Item ID already exists');
         assert.equal((await request('/api/v1/items', 'POST', { id: '/broken', name: 'Bad' }, 400)).error,
             'Provide a valid id and name');
-        assert.equal((await request('/deleteItem/spare-kit', 'DELETE')).statuscode, 204);
+        assert.deepEqual(await request('/api/v1/items/spare-kit', 'PATCH', { name: '  Toolkit  ' }),
+            { id: 'spare-kit', name: 'Toolkit' });
+        assert.equal((await request('/api/v1/items/spare-kit', 'PATCH', { name: ' ' }, 400)).error,
+            'Provide a valid name');
+        assert.equal((await request('/')).body.find(item => item.id === 'spare-kit').name, 'Toolkit');
+        assert.equal(await request('/api/v1/items/spare-kit', 'DELETE', undefined, 204), '');
+        assert.equal((await request('/api/v1/items/spare-kit', 'DELETE', undefined, 404)).error, 'Item not found');
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
         assert.equal((await request('/addItems', 'PUT', { id: 3, name: 'Third' })).statuscode, 202);
         assert.deepEqual(await request('/api/v1/items/3'), { id: 3, name: 'Third' });
