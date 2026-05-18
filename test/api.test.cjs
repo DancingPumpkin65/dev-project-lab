@@ -36,6 +36,13 @@ for (const entry of ['app.js', 'index.js']) {
         }
 
         assert.equal((await request('/')).body.length, 2);
+        assert.deepEqual(await request('/api/v1/items?limit=1&offset=1'), {
+            items: [{ id: 2, name: 'Item 2' }], total: 2, limit: 1, offset: 1
+        });
+        const badPage = await fetch(`http://127.0.0.1:${port}/api/v1/items?limit=1&limit=2`, {
+            signal: AbortSignal.timeout(3000)
+        });
+        assert.equal(badPage.status, 400);
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
         assert.equal((await request('/addItems', 'PUT', { id: 3, name: 'Third' })).statuscode, 202);
         assert.equal((await request('/addItems', 'PUT', { id: '3', name: 'Duplicate' })).statuscode, 401);

@@ -36,4 +36,4 @@ curl -X PUT -H 'Content-Type: application/json' --data '{"id":3,"name":"Third"}'
 curl -X DELETE http://localhost:3000/deleteItem/3
 ```
 
-The first call lists the two seed items on a fresh start. The next calls add and delete item 3. The API reports operation outcomes in the JSON `statuscode` field. Deleting an absent ID reports `404` there. The list resets on restart. Run `node --test test/api.test.cjs` to check both API entry points.
+The first call lists the two seed items on a fresh start. The next calls add and delete item 3. The API reports operation outcomes in the JSON `statuscode` field. Deleting an absent ID reports `404` there. The list resets on restart. The versioned endpoint `GET /api/v1/items` returns `items`, `total`, `limit`, and `offset`. Use `?limit=10&offset=0` for pagination. The default limit is 25, and the maximum is 100. Run `node --test test/api.test.cjs` to check both API entry points.
