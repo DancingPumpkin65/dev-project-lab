@@ -8,7 +8,9 @@ let items = [
 const getAllItems = () => items;
 
 const addItem = (id, name) => {
-    items.push({ id, name });
+    const item = { id, name };
+    items.push(item);
+    return item;
 };
 
 const deleteItem = (id) => {

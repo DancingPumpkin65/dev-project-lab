@@ -43,6 +43,20 @@ for (const entry of ['app.js', 'index.js']) {
             signal: AbortSignal.timeout(3000)
         });
         assert.equal(badPage.status, 400);
+        const created = await fetch(`http://127.0.0.1:${port}/api/v1/items`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: 'spare-kit', name: '  Spare kit  ' }),
+            signal: AbortSignal.timeout(3000)
+        });
+        assert.equal(created.status, 201);
+        assert.equal(created.headers.get('location'), '/api/v1/items/spare-kit');
+        assert.deepEqual(await created.json(), { id: 'spare-kit', name: 'Spare kit' });
+        assert.equal((await request('/api/v1/items', 'POST', { id: 'spare-kit', name: 'Again' }, 409)).error,
+            'Item ID already exists');
+        assert.equal((await request('/api/v1/items', 'POST', { id: '/broken', name: 'Bad' }, 400)).error,
+            'Provide a valid id and name');
+        assert.equal((await request('/deleteItem/spare-kit', 'DELETE')).statuscode, 204);
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
         assert.equal((await request('/addItems', 'PUT', { id: 3, name: 'Third' })).statuscode, 202);
         assert.deepEqual(await request('/api/v1/items/3'), { id: 3, name: 'Third' });

@@ -26,4 +26,23 @@ router.get('/:id', (req, res) => {
     return res.json(item);
 });
 
+function validId(id) {
+    return Number.isSafeInteger(id) && id > 0 ||
+        typeof id === 'string' && id.length <= 64 && /^[a-z0-9][a-z0-9_-]*$/i.test(id);
+}
+
+function itemName(value) {
+    const name = typeof value === 'string' ? value.trim() : '';
+    return name.length > 0 && name.length <= 120 ? name : undefined;
+}
+
+router.post('/', (req, res) => {
+    const { id } = req.body ?? {};
+    const name = itemName(req.body?.name);
+    if (!validId(id) || !name) return res.status(400).json({ error: 'Provide a valid id and name' });
+    if (itemModel.itemExists(id)) return res.status(409).json({ error: 'Item ID already exists' });
+    const item = itemModel.addItem(id, name);
+    return res.location(`${req.baseUrl}/${encodeURIComponent(id)}`).status(201).json(item);
+});
+
 module.exports = router;
