@@ -20,10 +20,12 @@ const deleteItem = (id) => {
     return false;
 };
 
-const itemExists = (id) => items.some(item => item.id == id);
+const findItem = (id) => items.find(item => item.id == id);
+const itemExists = (id) => findItem(id) !== undefined;
 
 module.exports = {
     getAllItems,
+    findItem,
     addItem,
     deleteItem,
     itemExists

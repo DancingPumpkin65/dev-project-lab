@@ -24,14 +24,14 @@ for (const entry of ['app.js', 'index.js']) {
         ]);
         const port = message.match(/port (\d+)$/)[1];
 
-        async function request(path, method = 'GET', body) {
+        async function request(path, method = 'GET', body, status = 200) {
             const response = await fetch(`http://127.0.0.1:${port}${path}`, {
                 method,
                 headers: body ? { 'content-type': 'application/json' } : {},
                 body: body && JSON.stringify(body),
                 signal: AbortSignal.timeout(3000)
             });
-            assert.equal(response.status, 200);
+            assert.equal(response.status, status);
             return response.json();
         }
 
@@ -45,6 +45,8 @@ for (const entry of ['app.js', 'index.js']) {
         assert.equal(badPage.status, 400);
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
         assert.equal((await request('/addItems', 'PUT', { id: 3, name: 'Third' })).statuscode, 202);
+        assert.deepEqual(await request('/api/v1/items/3'), { id: 3, name: 'Third' });
+        assert.deepEqual(await request('/api/v1/items/missing', 'GET', undefined, 404), { error: 'Item not found' });
         assert.equal((await request('/addItems', 'PUT', { id: '3', name: 'Duplicate' })).statuscode, 401);
         const removed = await request('/deleteItem/3', 'DELETE');
         assert.equal(removed.statuscode, 204);

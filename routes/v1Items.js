@@ -20,4 +20,10 @@ router.get('/', (req, res) => {
     return res.json({ items: items.slice(offset, offset + limit), total: items.length, limit, offset });
 });
 
+router.get('/:id', (req, res) => {
+    const item = itemModel.findItem(req.params.id);
+    if (!item) return res.status(404).json({ error: 'Item not found' });
+    return res.json(item);
+});
+
 module.exports = router;
