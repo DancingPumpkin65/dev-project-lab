@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -155,6 +155,20 @@ test('exports a versioned snapshot with completion and due dates', t => {
       { id: 2, title: 'Write', done: true }
     ]
   })
+})
+
+test('restores snapshot IDs, completion and due dates while protecting existing data', t => {
+  const { file, run } = fixture(t)
+  const snapshot = file + '.json'
+  const task = { id: 7, title: 'Read', done: true, due: '2028-02-29' }
+  writeFileSync(snapshot, JSON.stringify({ version: 1, tasks: [task, task] }))
+  assert.equal(run('restore', snapshot).status, 1)
+  assert.equal(existsSync(file), false)
+  writeFileSync(snapshot, JSON.stringify({ version: 1, tasks: [task] }))
+  assert.equal(run('restore', snapshot).stdout.trim(), '1')
+  assert.equal(run('restore', snapshot).status, 1)
+  assert.deepEqual(JSON.parse(run('export').stdout), { version: 1, tasks: [task] })
+  assert.equal(run('add', 'Next').stdout.trim(), '8')
 })
 
 test('rejects invalid commands before touching disk and reports missing IDs', t => {

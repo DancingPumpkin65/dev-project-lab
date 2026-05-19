@@ -13,6 +13,6 @@ On a fresh database, the first command prints ID `1`. The list prints one JSON o
 
 Use `schedule ID YYYY-MM-DD` to assign or replace a due date. The list includes a `due` field for scheduled tasks. Use `agenda YYYY-MM-DD` to list pending tasks due on or before that date, earliest first. Use `unschedule ID` to clear a due date while retaining the task. It is safe to repeat. Use `defer ID DAYS` to move an existing due date forward by 1 to 3,660 calendar days. It prints the new date.
 
-Use `export` to print a versioned JSON snapshot of every task, including completion and due dates. Redirect standard output to save the snapshot.
+Use `export` to print a versioned JSON snapshot of every task, including completion and due dates. Redirect standard output to save the snapshot. Use `restore SNAPSHOT.json` with a new or empty ledger to import it, preserving IDs, completion, and due dates. The entire snapshot is validated before importing. Existing tasks are protected by refusing to restore into a nonempty ledger.
 
 Inspired by [todo.txt-cli](https://github.com/todotxt/todo.txt-cli). The SQLite format, code and tests are original.

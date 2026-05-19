@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 
 function isDate(value) {
@@ -12,6 +13,38 @@ function formatTask({ id, title, done, due }) {
 
 function printTasks(tasks) {
   for (const task of tasks) console.log(JSON.stringify(formatTask(task)))
+}
+
+function readSnapshot(path) {
+  const snapshot = JSON.parse(readFileSync(path, 'utf8'))
+  if (snapshot?.version !== 1 || !Array.isArray(snapshot.tasks)) throw new Error('Invalid snapshot version or format')
+  const ids = new Set()
+  for (const [index, task] of snapshot.tasks.entries()) {
+    if (!Number.isSafeInteger(task?.id) || task.id < 1 || ids.has(task.id) ||
+        typeof task.title !== 'string' || !task.title.trim() || typeof task.done !== 'boolean' ||
+        (task.due !== undefined && !isDate(task.due))) {
+      throw new Error(`Invalid snapshot task ${index + 1}`)
+    }
+    ids.add(task.id)
+  }
+  return snapshot.tasks
+}
+
+function restore(database, tasks) {
+  database.exec('BEGIN IMMEDIATE')
+  try {
+    if (database.prepare('SELECT 1 FROM tasks LIMIT 1').get()) throw new Error('Restore requires an empty ledger')
+    const insert = database.prepare('INSERT INTO tasks (id, title, done) VALUES (?, ?, ?)')
+    const schedule = database.prepare('INSERT INTO task_due (task_id, date) VALUES (?, ?)')
+    for (const task of tasks) {
+      insert.run(task.id, task.title, Number(task.done))
+      if (task.due) schedule.run(task.id, task.due)
+    }
+    database.exec('COMMIT')
+  } catch (error) {
+    database.exec('ROLLBACK')
+    throw error
+  }
 }
 
 const [file, command, ...args] = process.argv.slice(2)
@@ -32,15 +65,17 @@ try {
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
     export: args.length === 0,
+    restore: args.length === 1 && Boolean(args[0]),
     schedule: validId && args.length === 2 && isDate(args[1]),
     agenda: args.length === 1 && isDate(args[0]),
     unschedule: validId && args.length === 1,
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json)')
   }
 
+  const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
   database = new DatabaseSync(file)
   database.exec(`
     PRAGMA busy_timeout = 5000;
@@ -75,6 +110,11 @@ try {
         SELECT id, title, done, date AS due FROM tasks LEFT JOIN task_due ON id = task_id ORDER BY id
       `).all()
       console.log(JSON.stringify({ version: 1, tasks: tasks.map(formatTask) }, null, 2))
+      break
+    }
+    case 'restore': {
+      restore(database, snapshot)
+      console.log(snapshot.length)
       break
     }
     case 'agenda': {
