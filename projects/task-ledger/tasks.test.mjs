@@ -141,6 +141,22 @@ test('defers a scheduled date across leap day and leaves invalid moves unchanged
   assert.equal(JSON.parse(run('list').stdout).due, '9999-12-31')
 })
 
+test('exports a versioned snapshot with completion and due dates', t => {
+  const { run } = fixture(t)
+  assert.deepEqual(JSON.parse(run('export').stdout), { version: 1, tasks: [] })
+  assert.equal(run('add', 'Read').status, 0)
+  assert.equal(run('add', 'Write').status, 0)
+  assert.equal(run('schedule', '1', '2028-02-29').status, 0)
+  assert.equal(run('done', '2').status, 0)
+  assert.deepEqual(JSON.parse(run('export').stdout), {
+    version: 1,
+    tasks: [
+      { id: 1, title: 'Read', done: false, due: '2028-02-29' },
+      { id: 2, title: 'Write', done: true }
+    ]
+  })
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
