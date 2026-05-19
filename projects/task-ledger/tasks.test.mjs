@@ -186,6 +186,21 @@ test('checks an existing ledger without creating missing files and detects inval
   assert.deepEqual(JSON.parse(damaged.stdout), { ok: false, issues: ['Invalid due date for task 1'] })
 })
 
+test('creates a SQLite backup without overwriting the source or an existing target', t => {
+  const { file, run } = fixture(t)
+  const target = file + '.backup'
+  assert.equal(run('backup', target).status, 1)
+  assert.equal(existsSync(file), false)
+  assert.equal(run('add', 'Read').status, 0)
+  assert.equal(run('backup', target).status, 0)
+  assert.equal(run('add', 'Write').status, 0)
+  assert.equal(run('backup', target).status, 1)
+  assert.equal(run('backup', file).status, 1)
+  const db = new DatabaseSync(target, { readOnly: true })
+  assert.deepEqual(db.prepare('SELECT title FROM tasks ORDER BY id').all().map(task => task.title), ['Read'])
+  db.close()
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)

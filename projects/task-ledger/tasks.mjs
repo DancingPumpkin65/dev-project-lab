@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { linkSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 function isDate(value) {
@@ -47,6 +48,24 @@ function restore(database, tasks) {
   }
 }
 
+function backup(database, path) {
+  database.prepare('SELECT id, title, done FROM tasks LIMIT 0').get()
+  const target = resolve(path)
+  const folder = mkdtempSync(join(dirname(target), '.task-backup-'))
+  const staged = join(folder, 'backup.sqlite')
+  try {
+    database.prepare('VACUUM INTO ?').run(staged)
+    linkSync(staged, target)
+  } finally {
+    try {
+      unlinkSync(staged)
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    rmdirSync(folder)
+  }
+}
+
 const [file, command, ...args] = process.argv.slice(2)
 let database
 try {
@@ -66,6 +85,7 @@ try {
     stats: args.length === 0,
     export: args.length === 0,
     check: args.length === 0,
+    backup: args.length === 1 && Boolean(args[0]),
     restore: args.length === 1 && Boolean(args[0]),
     schedule: validId && args.length === 2 && isDate(args[1]),
     agenda: args.length === 1 && isDate(args[0]),
@@ -73,12 +93,13 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
-  database = new DatabaseSync(file, { readOnly: command === 'check' })
-  if (command !== 'check') database.exec(`
+  const readOnly = command === 'check' || command === 'backup'
+  database = new DatabaseSync(file, { readOnly })
+  if (!readOnly) database.exec(`
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY,
@@ -104,6 +125,11 @@ try {
       )
       const filter = listFilter ?? null
       printTasks(tasks.iterate(filter, filter))
+      break
+    }
+    case 'backup': {
+      backup(database, args[0])
+      console.log(args[0])
       break
     }
     case 'check': {
