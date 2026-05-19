@@ -15,4 +15,6 @@ Use `schedule ID YYYY-MM-DD` to assign or replace a due date. The list includes 
 
 Use `export` to print a versioned JSON snapshot of every task, including completion and due dates. Redirect standard output to save the snapshot. Use `restore SNAPSHOT.json` with a new or empty ledger to import it, preserving IDs, completion, and due dates. The entire snapshot is validated before importing. Existing tasks are protected by refusing to restore into a nonempty ledger.
 
+Run `check` on an existing ledger to check SQLite integrity, foreign keys, and stored due dates without modifying it. A reported problem exits with status 1.
+
 Inspired by [todo.txt-cli](https://github.com/todotxt/todo.txt-cli). The SQLite format, code and tests are original.

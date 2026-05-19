@@ -65,6 +65,7 @@ try {
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
     export: args.length === 0,
+    check: args.length === 0,
     restore: args.length === 1 && Boolean(args[0]),
     schedule: validId && args.length === 2 && isDate(args[1]),
     agenda: args.length === 1 && isDate(args[0]),
@@ -72,12 +73,12 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
-  database = new DatabaseSync(file)
-  database.exec(`
+  database = new DatabaseSync(file, { readOnly: command === 'check' })
+  if (command !== 'check') database.exec(`
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY,
@@ -103,6 +104,22 @@ try {
       )
       const filter = listFilter ?? null
       printTasks(tasks.iterate(filter, filter))
+      break
+    }
+    case 'check': {
+      const issues = database.prepare('PRAGMA integrity_check').all()
+        .map(row => row.integrity_check).filter(message => message !== 'ok')
+      for (const row of database.prepare('PRAGMA foreign_key_check').all()) {
+        issues.push(`Broken reference in ${row.table} at row ${row.rowid}`)
+      }
+      database.prepare('SELECT id, title, done FROM tasks LIMIT 0').get()
+      if (database.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'task_due' AND type = 'table'").get()) {
+        for (const row of database.prepare('SELECT task_id, date FROM task_due').iterate()) {
+          if (!isDate(row.date)) issues.push(`Invalid due date for task ${row.task_id}`)
+        }
+      }
+      console.log(JSON.stringify({ ok: issues.length === 0, issues }))
+      if (issues.length) process.exitCode = 1
       break
     }
     case 'export': {

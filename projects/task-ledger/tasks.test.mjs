@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -169,6 +170,20 @@ test('restores snapshot IDs, completion and due dates while protecting existing 
   assert.equal(run('restore', snapshot).status, 1)
   assert.deepEqual(JSON.parse(run('export').stdout), { version: 1, tasks: [task] })
   assert.equal(run('add', 'Next').stdout.trim(), '8')
+})
+
+test('checks an existing ledger without creating missing files and detects invalid due dates', t => {
+  const { file, run } = fixture(t)
+  assert.equal(run('check').status, 1)
+  assert.equal(existsSync(file), false)
+  assert.equal(run('add', 'Read').status, 0)
+  assert.deepEqual(JSON.parse(run('check').stdout), { ok: true, issues: [] })
+  const db = new DatabaseSync(file)
+  db.exec("INSERT INTO task_due VALUES (1, 'impossible')")
+  db.close()
+  const damaged = run('check')
+  assert.equal(damaged.status, 1)
+  assert.deepEqual(JSON.parse(damaged.stdout), { ok: false, issues: ['Invalid due date for task 1'] })
 })
 
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
