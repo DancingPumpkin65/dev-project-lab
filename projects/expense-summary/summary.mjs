@@ -38,7 +38,7 @@ function isDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function summarize(rows, { since, until, category: requested = [], monthly = false, budget } = {}) {
+export function summarize(rows, { since, until, category: requested = [], monthly = false, budget, breakdown = false } = {}) {
   const selected = new Set(requested.map(name => name.trim()))
   if (selected.has('')) throw new Error('Category filters cannot be blank')
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
@@ -50,6 +50,8 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     throw new Error('Budget must be a nonnegative decimal amount with two places')
   }
   let total = 0n
+  let charges = 0n
+  let refunds = 0n
   let currency
   let detectedCurrency = false
   const categories = new Map()
@@ -77,6 +79,8 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     if (selected.size && !selected.has(category)) continue
     const cents = BigInt(amount.replace('.', ''))
     total += cents
+    if (cents < 0n) refunds -= cents
+    else charges += cents
     categories.set(category, (categories.get(category) ?? 0n) + cents)
     if (monthly) {
       const month = row.date.slice(0, 7)
@@ -91,6 +95,9 @@ export function summarize(rows, { since, until, category: requested = [], monthl
       category,
       total: decimal(categories.get(category))
     }))
+  }
+  if (breakdown) {
+    report.breakdown = { charges: decimal(charges), refunds: decimal(refunds) }
   }
   if (monthly) {
     report.months = [...months.keys()].sort().map(month => ({
@@ -118,12 +125,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         category: { type: 'string', multiple: true },
         monthly: { type: 'boolean' },
         budget: { type: 'string' },
-        'input-format': { type: 'string' }
+        'input-format': { type: 'string' },
+        breakdown: { type: 'boolean' }
       },
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl] [--breakdown] (FILE | -)...')
     }
     const expenses = []
     for (const file of positionals) {

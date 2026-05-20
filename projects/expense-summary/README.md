@@ -7,7 +7,7 @@ node projects/expense-summary/summary.mjs projects/expense-summary/example.json
 node --test projects/expense-summary/summary.test.mjs
 ```
 
-The sample produces a total of `5.25`, with `3.25` for Food and `2.00` for Transit. Supply a UTF-8 JSON array of records with a `category` string and an `amount` string with exactly two decimal places. Use a single currency per report. If any record has a three-letter uppercase `currency` code, every record must have the same code. The report then includes that code. Negative amounts represent refunds. Output amounts are strings to preserve precision.
+The sample produces a total of `5.25`, with `3.25` for Food and `2.00` for Transit. Supply a UTF-8 JSON array of records with a `category` string and an `amount` string with exactly two decimal places. Use a single currency per report. If any record has a three-letter uppercase `currency` code, every record must have the same code. The report then includes that code. Negative amounts represent refunds. Use `--breakdown` to report positive charges and refund magnitudes separately after applying all filters. Output amounts are strings to preserve precision.
 
 Pass `-` instead of a filename to read standard input. Use `--input-format jsonl` for one expense per nonblank line. The default format is a JSON array. Supply multiple files in the same format to aggregate them in order. Standard input may be included once.
 

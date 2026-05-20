@@ -119,6 +119,17 @@ test('labels reports and rejects mixing currencies even outside the filters', ()
   assert.throws(() => summarize([{ ...a, currency: 'mad' }]), /uppercase currency/)
 })
 
+test('separates exact charges and refunds after applying filters', () => {
+  const report = summarize([
+    { category: 'Food', amount: '0.10' },
+    { category: 'Food', amount: '-0.20' },
+    { category: 'Transit', amount: '20.00' }
+  ], { category: ['Food'], breakdown: true })
+  assert.equal(report.total, '-0.10')
+  assert.deepEqual(report.breakdown, { charges: '0.10', refunds: '0.20' })
+  assert.deepEqual(summarize([], { breakdown: true }).breakdown, { charges: '0.00', refunds: '0.00' })
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
