@@ -13,6 +13,6 @@ Use `--require FIELD` to reject records that omit a field. You can repeat the op
 
 Use `--type FIELD=TYPE` to check present values against a JSON type (`array`, `boolean`, `null`, `number`, `object`, or `string`). The option can be repeated. Combine it with `--require` when the field must also be present. Validation checks all records even if the report selects different fields.
 
-Use `--contract RULES.json` to reuse rules across pipelines. For example, `{"version":1,"required":["city"],"types":{"city":"string"}}` requires each record to have a string `city`. Set `"closed":true` to reject fields outside the required and typed field lists. CLI rules may add constraints. Conflicting type rules are rejected before reading records.
+Use `--contract RULES.json` to reuse rules across pipelines. For example, `{"version":1,"required":["city"],"types":{"city":"string"}}` requires each record to have a string `city`. Set `"closed":true` to reject fields outside fields declared by the contract or CLI rules. Add `"enums":{"state":["ready","paused"]}` to restrict present field values to an explicit set of JSON scalars. A number and its string representation count as different values. CLI rules may add constraints. Conflicting type rules are rejected before reading records.
 
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.

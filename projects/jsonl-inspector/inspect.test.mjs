@@ -99,6 +99,12 @@ test('closed contracts allow only fields declared by validation rules', async ()
     /Line 1: unexpected field "other"/)
 })
 
+test('checks permitted scalar values with exact type and supports null', async () => {
+  const rules = { closed: true, enums: { state: [null, 'ready', 1] } }
+  assert.equal((await inspect(['{"state":null}', '{"state":"ready"}', '{"state":1}'], rules)).records, 3)
+  await assert.rejects(inspect(['{"state":"1"}'], rules), /Line 1: field "state" has a disallowed value/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

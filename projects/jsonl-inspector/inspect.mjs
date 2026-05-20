@@ -35,12 +35,20 @@ async function loadContract(file) {
   if (contract.closed !== undefined && typeof contract.closed !== 'boolean') {
     throw new Error('Contract closed must be a boolean')
   }
+  if (contract.enums !== undefined &&
+      (!contract.enums || typeof contract.enums !== 'object' || Array.isArray(contract.enums) ||
+      Object.values(contract.enums).some(options => !Array.isArray(options) || !options.length ||
+        options.some(value => value !== null && !['string', 'boolean', 'number'].includes(typeof value)) ||
+        options.some(value => typeof value === 'number' && !Number.isFinite(value))))) {
+    throw new Error('Contract enums must map fields to nonempty arrays of scalar values')
+  }
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {} } = {}) {
   const requiredFields = new Set(required)
-  const allowedFields = closed ? new Set([...requiredFields, ...expectedTypes.keys()]) : null
+  const choices = new Map(Object.entries(enums).map(([field, values]) => [field, new Set(values)]))
+  const allowedFields = closed ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys()]) : null
   let records = 0
   let lineNumber = 0
   const fields = new Map()
@@ -76,6 +84,9 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
       const expected = expectedTypes.get(name)
       if (expected && expected !== type) {
         throw new Error(`Line ${lineNumber}: field ${JSON.stringify(name)} expected ${expected}, got ${type}`)
+      }
+      if (choices.has(name) && !choices.get(name).has(value)) {
+        throw new Error(`Line ${lineNumber}: field ${JSON.stringify(name)} has a disallowed value`)
       }
       if (!fields.has(name)) {
         if (selected) continue
@@ -124,7 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     input.setEncoding('utf8')
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
-      const report = await inspect(lines, { required, selected: values.field, expectedTypes, closed: contract.closed })
+      const report = await inspect(lines, { required, selected: values.field, expectedTypes, closed: contract.closed, enums: contract.enums })
       console.log(JSON.stringify(report, null, 2))
     } finally {
       lines.close()
