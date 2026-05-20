@@ -105,6 +105,13 @@ test('compares saved manifests without reading the underlying files', t => {
   assert.equal(run('compare', file, after).status, 2)
 })
 
+test('CLI hashes and verifies data from stdin without treating it as text', () => {
+  const stdin = (...args) => spawnSync(process.execPath, [cli, ...args], { input: Buffer.from('abc'), encoding: 'utf8' })
+  assert.equal(stdin('hash', '-').stdout.trim(), abcSHA256)
+  assert.equal(stdin('verify', '-', abcSHA256).status, 0)
+  assert.equal(stdin('verify', '-', '0'.repeat(64)).status, 1)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

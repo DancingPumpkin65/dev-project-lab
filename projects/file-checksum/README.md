@@ -8,7 +8,7 @@ node projects/file-checksum/checksum.mjs verify README.md YOUR_64_CHARACTER_DIGE
 node --test projects/file-checksum/checksum.test.mjs
 ```
 
-The `hash` command streams the file and prints its lowercase SHA-256 digest. Replace the example digest with a previously recorded or trusted digest when running `verify`. Verification accepts either letter case and prints a confirmation on match.
+Pass `-` as the input path to `hash` or `verify` to read standard input. The `hash` command streams the file and prints its lowercase SHA-256 digest. Replace the example digest with a previously recorded or trusted digest when running `verify`. Verification accepts either letter case and prints a confirmation on match.
 
 Exit status indicates success (0), mismatch (1), or invalid arguments or an unreadable file (2).
 

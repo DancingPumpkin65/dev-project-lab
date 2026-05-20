@@ -4,10 +4,14 @@ import { readFile, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export async function checksum(file) {
+async function hashStream(stream) {
   const hash = createHash('sha256')
-  for await (const chunk of createReadStream(file)) hash.update(chunk)
+  for await (const chunk of stream) hash.update(chunk)
   return hash.digest('hex')
+}
+
+export function checksum(file) {
+  return hashStream(createReadStream(file))
 }
 
 function manifestPath(name) {
@@ -136,7 +140,7 @@ async function checkSingle(command, file, expected, extra) {
   )) {
     throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json)')
   }
-  const actual = await checksum(file)
+  const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {
     console.log(actual)
   } else if (actual === expected.toLowerCase()) {
