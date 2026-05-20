@@ -110,10 +110,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       },
       allowPositionals: true
     })
-    if (positionals.length !== 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl] (FILE | -)')
+    if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl] (FILE | -)...')
     }
-    const expenses = await readExpenses(positionals[0], values['input-format'] ?? 'json')
+    const expenses = []
+    for (const file of positionals) {
+      try {
+        const rows = await readExpenses(file, values['input-format'] ?? 'json')
+        if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
+        for (const row of rows) expenses.push(row)
+      } catch (error) {
+        throw new Error(`${file === '-' ? 'Standard input' : file}: ${error.message}`, { cause: error })
+      }
+    }
     console.log(JSON.stringify(summarize(expenses, values), null, 2))
   } catch (error) {
     console.error(error.message)

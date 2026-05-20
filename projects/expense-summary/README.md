@@ -9,7 +9,7 @@ node --test projects/expense-summary/summary.test.mjs
 
 The sample produces a total of `5.25`, with `3.25` for Food and `2.00` for Transit. Supply a UTF-8 JSON array of records with a `category` string and an `amount` string with exactly two decimal places. Use a single currency per file. Negative amounts represent refunds. Output amounts are strings to preserve precision.
 
-Pass `-` instead of a filename to read standard input. Use `--input-format jsonl` for one expense per nonblank line. The default format is a JSON array.
+Pass `-` instead of a filename to read standard input. Use `--input-format jsonl` for one expense per nonblank line. The default format is a JSON array. Supply multiple files in the same format to aggregate them in order. Standard input may be included once.
 
 Add a `date` in `YYYY-MM-DD` format to each record before using `--since DATE` or `--until DATE`. Both boundaries are inclusive. The date filters require every record to have a valid date. Use `--monthly` on dated records to include a chronological list of monthly totals after applying all filters.
 

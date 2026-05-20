@@ -95,6 +95,20 @@ test('CLI reads JSON Lines from standard input with exact amounts and line diagn
   assert.equal(invalid.stdout, '')
 })
 
+test('CLI combines a file with standard input and reports the failing source', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const sample = fileURLToPath(new URL('./example.json', import.meta.url))
+  const options = { encoding: 'utf8', input: '[{"category":"Food","amount":"0.75"}]' }
+  const combined = spawnSync(process.execPath, [cli, sample, '-'], options)
+  assert.equal(combined.status, 0)
+  assert.equal(JSON.parse(combined.stdout).total, '6.00')
+  assert.equal(spawnSync(process.execPath, [cli, '-', '-'], options).status, 1)
+  const missing = spawnSync(process.execPath, [cli, sample, sample + '.missing'], options)
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /example\.json\.missing/)
+  assert.equal(missing.stdout, '')
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
