@@ -117,6 +117,11 @@ test('support low-power readings in milliwatts and microwatts', () => {
   assert.ok(Math.abs(convert(500, 'uW', 'mW') - 0.5) < 1e-12)
 })
 
+test('support low-frequency and terahertz measurements', () => {
+  assert.equal(convert(1, 'THz', 'GHz'), 1000)
+  assert.equal(convert(500, 'mHz', 'Hz'), 0.5)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

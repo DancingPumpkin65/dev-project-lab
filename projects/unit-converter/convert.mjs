@@ -45,7 +45,7 @@ const groups = {
   power: new Map([['W', 1], ['mW', 1e-3], ['uW', 1e-6], ['kW', 1000], ['MW', 1e6], ['hp_electric', 746], ['hp_metric', 735.49875]]),
   angle: new Map([['rad', 1], ['deg', Math.PI / 180], ['turn', 2 * Math.PI], ['grad', Math.PI / 200], ['arcmin', Math.PI / 10800], ['arcsec', Math.PI / 648000], ['mrad', 0.001]]),
   temperatureDifference: new Map([['delta_C', 1], ['delta_F', 5 / 9], ['delta_K', 1]]),
-  frequency: new Map([['Hz', 1], ['kHz', 1000], ['MHz', 1e6], ['GHz', 1e9], ['rpm', 1 / 60]]),
+  frequency: new Map([['Hz', 1], ['mHz', 1e-3], ['uHz', 1e-6], ['THz', 1e12], ['kHz', 1000], ['MHz', 1e6], ['GHz', 1e9], ['rpm', 1 / 60]]),
   data: dataSizes,
   dataRate: dataRates
 }

@@ -36,7 +36,7 @@ Power supports `W mW uW kW MW hp_electric hp_metric`. Electric and metric horsep
 
 Plane angles support `rad deg turn grad arcmin arcsec mrad`. Negative values represent rotation in the opposite direction.
 
-Frequency supports `Hz kHz MHz GHz rpm`. One revolution per minute represents one cycle per 60 seconds.
+Frequency supports `uHz mHz Hz kHz MHz GHz THz rpm`. One revolution per minute represents one cycle per 60 seconds.
 
 Use `--list-json` for a JSON object keyed by measurement family, with the accepted symbols in each family. It uses the same catalog as `--list`.
 
