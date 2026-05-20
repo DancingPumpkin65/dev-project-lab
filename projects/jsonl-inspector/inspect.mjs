@@ -45,49 +45,66 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {} } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, collectErrors = false } = {}) {
   const requiredFields = new Set(required)
   const choices = new Map(Object.entries(enums).map(([field, values]) => [field, new Set(values)]))
   const allowedFields = closed ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys()]) : null
   let records = 0
+  let rejected = 0
   let lineNumber = 0
+  const errors = []
+  function reject(message) {
+    if (!collectErrors) throw new Error(`Line ${lineNumber}: ${message}`)
+    rejected++
+    if (errors.length < 100) errors.push({ line: lineNumber, message })
+  }
   const fields = new Map()
   for (const name of selected ?? []) fields.set(name, { present: 0, types: {} })
 
-  for await (const line of lines) {
+  recordsLoop: for await (const line of lines) {
     lineNumber++
     if (!line.trim()) continue
     let row
     try {
       row = JSON.parse(line)
     } catch {
-      throw new Error(`Line ${lineNumber}: invalid JSON`)
+      reject('invalid JSON')
+      continue
     }
     if (!row || typeof row !== 'object' || Array.isArray(row)) {
-      throw new Error(`Line ${lineNumber}: expected a JSON object`)
+      reject('expected a JSON object')
+      continue
     }
 
     for (const name of requiredFields) {
       if (!Object.hasOwn(row, name)) {
-        throw new Error(`Line ${lineNumber}: missing required field ${JSON.stringify(name)}`)
+        reject(`missing required field ${JSON.stringify(name)}`)
+        continue recordsLoop
       }
     }
 
-    records++
+    const attributes = []
     for (const [name, value] of Object.entries(row)) {
       if (allowedFields && !allowedFields.has(name)) {
-        throw new Error(`Line ${lineNumber}: unexpected field ${JSON.stringify(name)}`)
+        reject(`unexpected field ${JSON.stringify(name)}`)
+        continue recordsLoop
       }
       let type = typeof value
       if (value === null) type = 'null'
       if (Array.isArray(value)) type = 'array'
       const expected = expectedTypes.get(name)
       if (expected && expected !== type) {
-        throw new Error(`Line ${lineNumber}: field ${JSON.stringify(name)} expected ${expected}, got ${type}`)
+        reject(`field ${JSON.stringify(name)} expected ${expected}, got ${type}`)
+        continue recordsLoop
       }
       if (choices.has(name) && !choices.get(name).has(value)) {
-        throw new Error(`Line ${lineNumber}: field ${JSON.stringify(name)} has a disallowed value`)
+        reject(`field ${JSON.stringify(name)} has a disallowed value`)
+        continue recordsLoop
       }
+      attributes.push([name, type])
+    }
+    records++
+    for (const [name, type] of attributes) {
       if (!fields.has(name)) {
         if (selected) continue
         fields.set(name, { present: 0, types: {} })
@@ -100,6 +117,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
 
   return {
     records,
+    ...(collectErrors && { rejected, errors, truncated: rejected > errors.length }),
     fields: [...fields.keys()].sort().map(name => {
       const { present, types } = fields.get(name)
       return { name, present, missing: records - present, types }
@@ -114,12 +132,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         require: { type: 'string', multiple: true },
         field: { type: 'string', multiple: true },
         type: { type: 'string', multiple: true },
-        contract: { type: 'string' }
+        contract: { type: 'string' },
+        'collect-errors': { type: 'boolean' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] (FILE | -)')
+      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] [--collect-errors] (FILE | -)')
     }
     const contract = await loadContract(values.contract)
     const expectedTypes = new Map(Object.entries(contract.types ?? {}))
@@ -135,8 +154,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     input.setEncoding('utf8')
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
-      const report = await inspect(lines, { required, selected: values.field, expectedTypes, closed: contract.closed, enums: contract.enums })
+      const report = await inspect(lines, {
+        required, selected: values.field, expectedTypes, closed: contract.closed,
+        enums: contract.enums, collectErrors: values['collect-errors']
+      })
       console.log(JSON.stringify(report, null, 2))
+      if (report.rejected) process.exitCode = 1
     } finally {
       lines.close()
       input.destroy()

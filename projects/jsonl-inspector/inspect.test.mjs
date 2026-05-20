@@ -105,6 +105,22 @@ test('checks permitted scalar values with exact type and supports null', async (
   await assert.rejects(inspect(['{"state":"1"}'], rules), /Line 1: field "state" has a disallowed value/)
 })
 
+test('collects bounded diagnostics and excludes rejected records from statistics', async () => {
+  const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '-', '--collect-errors', '--type', 'x=number'],
+    { encoding: 'utf8', input: '{"before":true,"x":false}\n\n{\n{"x":1}' })
+  assert.equal(result.status, 1)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.records, 1)
+  assert.equal(report.rejected, 2)
+  assert.deepEqual(report.errors.map(error => error.line), [1, 3])
+  assert.deepEqual(report.fields.map(field => field.name), ['x'])
+  const bounded = await inspect(new Array(110).fill('{'), { collectErrors: true })
+  assert.equal(bounded.rejected, 110)
+  assert.equal(bounded.errors.length, 100)
+  assert.equal(bounded.truncated, true)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
