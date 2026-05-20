@@ -139,6 +139,18 @@ test('imports portable checksum lists and rejects traversal or malformed rows', 
   }
 })
 
+test('finds duplicate content in a saved manifest without reopening files', t => {
+  const file = fixture(t)
+  writeFileSync(file, JSON.stringify({ version: 1, algorithm: 'sha256', files: [
+    { path: 'z', sha256: abcSHA256.toUpperCase() },
+    { path: 'only', sha256: '0'.repeat(64) },
+    { path: 'a', sha256: abcSHA256 }
+  ] }))
+  const result = run('duplicates', file)
+  assert.equal(result.status, 0)
+  assert.deepEqual(JSON.parse(result.stdout), { groups: [{ sha256: abcSHA256, files: ['a', 'z'] }] })
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

@@ -109,6 +109,16 @@ export async function verifyManifest(directory, manifest) {
   return { ok: results.every(result => result.status === 'match'), files: results }
 }
 
+export function duplicateGroups(manifest) {
+  const groups = new Map()
+  for (const { path, sha256 } of validateManifest(manifest)) {
+    if (!groups.has(sha256)) groups.set(sha256, [])
+    groups.get(sha256).push(path)
+  }
+  return [...groups.keys()].sort().filter(sha256 => groups.get(sha256).length > 1)
+    .map(sha256 => ({ sha256, files: groups.get(sha256).sort() }))
+}
+
 export function compareManifests(before, after) {
   const index = manifest => new Map(validateManifest(manifest).map(entry => [entry.path, entry.sha256]))
   const previous = index(before)
@@ -142,6 +152,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (command === 'import-list' && file && expected === undefined) {
       const manifest = parseChecksumList(await readFile(file, 'utf8'))
       console.log(JSON.stringify(manifest, null, 2))
+    } else if (command === 'duplicates' && file && expected === undefined) {
+      const manifest = JSON.parse(await readFile(file, 'utf8'))
+      console.log(JSON.stringify({ groups: duplicateGroups(manifest) }, null, 2))
     } else if (command === 'compare' && file && expected && !extra.length) {
       const before = JSON.parse(await readFile(file, 'utf8'))
       const after = JSON.parse(await readFile(expected, 'utf8'))
@@ -162,7 +175,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {
