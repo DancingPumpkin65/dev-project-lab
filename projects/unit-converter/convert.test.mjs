@@ -112,6 +112,11 @@ test('support industrial energy reports in megawatt-hours and gigajoules', () =>
   assert.throws(() => convert(1, 'MWh', 'MW'), /same kind/)
 })
 
+test('support low-power readings in milliwatts and microwatts', () => {
+  assert.equal(convert(250, 'mW', 'W'), 0.25)
+  assert.ok(Math.abs(convert(500, 'uW', 'mW') - 0.5) < 1e-12)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

@@ -32,7 +32,7 @@ Pressure supports `Pa kPa MPa bar hPa mbar atm Torr psi`. Conversion uses the st
 
 Energy supports `J kJ MJ GJ Wh kWh MWh cal kcal`. The calorie uses the thermochemical definition.
 
-Power supports `W kW MW hp_electric hp_metric`. Electric and metric horsepower have distinct factors.
+Power supports `W mW uW kW MW hp_electric hp_metric`. Electric and metric horsepower have distinct factors.
 
 Plane angles support `rad deg turn grad arcmin arcsec mrad`. Negative values represent rotation in the opposite direction.
 
