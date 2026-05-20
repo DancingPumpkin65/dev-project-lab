@@ -95,6 +95,7 @@ try {
   const valid = {
     add: Boolean(value),
     find: Boolean(value),
+    show: validId && args.length === 1,
     list: args.length === 0 || Number.isInteger(listFilter),
     done: validId && args.length === 1,
     reopen: validId && args.length === 1,
@@ -112,7 +113,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -144,6 +145,14 @@ try {
       )
       const filter = listFilter ?? null
       printTasks(tasks.iterate(filter, filter))
+      break
+    }
+    case 'show': {
+      const task = database.prepare(`
+        SELECT id, title, done, date AS due FROM tasks LEFT JOIN task_due ON id = task_id WHERE id = ?
+      `).get(id)
+      if (!task) throw new Error(`Task ${id} not found`)
+      console.log(JSON.stringify(formatTask(task)))
       break
     }
     case 'find': {

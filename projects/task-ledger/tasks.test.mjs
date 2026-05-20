@@ -227,6 +227,19 @@ test('applies completion batches atomically and deduplicates IDs in input order'
   assert.equal(JSON.parse(run('list', 'done').stdout).id, 1)
 })
 
+test('show returns one task with due date and distinguishes missing IDs', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'First').status, 0)
+  assert.equal(run('add', 'Second').status, 0)
+  assert.equal(run('schedule', '2', '2028-02-29').status, 0)
+  assert.equal(run('done', '2').status, 0)
+  assert.deepEqual(JSON.parse(run('show', '2').stdout), { id: 2, title: 'Second', done: true, due: '2028-02-29' })
+  const absent = run('show', '3')
+  assert.equal(absent.status, 1)
+  assert.equal(absent.stdout, '')
+  assert.match(absent.stderr, /Task 3 not found/)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
