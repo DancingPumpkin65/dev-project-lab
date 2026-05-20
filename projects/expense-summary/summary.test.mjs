@@ -109,6 +109,16 @@ test('CLI combines a file with standard input and reports the failing source', (
   assert.equal(missing.stdout, '')
 })
 
+test('labels reports and rejects mixing currencies even outside the filters', () => {
+  const a = { category: 'Food', amount: '1.00', currency: 'MAD' }
+  const b = { category: 'Travel', amount: '2.00', currency: 'EUR' }
+  assert.equal(summarize([a, a]).currency, 'MAD')
+  assert.equal(summarize([{ ...a, currency: undefined }]).currency, undefined)
+  assert.throws(() => summarize([a, b], { category: ['Food'] }), /Expense 2: currencies must match/)
+  assert.throws(() => summarize([a, { ...a, currency: undefined }]), /currencies must match/)
+  assert.throws(() => summarize([{ ...a, currency: 'mad' }]), /uppercase currency/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))

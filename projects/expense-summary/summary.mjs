@@ -50,6 +50,8 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     throw new Error('Budget must be a nonnegative decimal amount with two places')
   }
   let total = 0n
+  let currency
+  let detectedCurrency = false
   const categories = new Map()
   const months = new Map()
 
@@ -59,6 +61,15 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     if (!category || typeof amount !== 'string' || !/^-?\d+\.\d{2}$/.test(amount)) {
       throw new Error(`Expense ${index + 1}: expected a category and a decimal amount with two places`)
     }
+    const label = row.currency
+    if (label !== undefined && (typeof label !== 'string' || !/^[A-Z]{3}$/.test(label))) {
+      throw new Error(`Expense ${index + 1}: expected a three-letter uppercase currency code`)
+    }
+    if (detectedCurrency && label !== currency) {
+      throw new Error(`Expense ${index + 1}: currencies must match across all records`)
+    }
+    detectedCurrency = true
+    currency = label
     if (since || until || monthly) {
       if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for this report`)
       if ((since && row.date < since) || (until && row.date > until)) continue
@@ -75,6 +86,7 @@ export function summarize(rows, { since, until, category: requested = [], monthl
 
   const report = {
     total: decimal(total),
+    ...(currency && { currency }),
     categories: [...categories.keys()].sort().map(category => ({
       category,
       total: decimal(categories.get(category))
