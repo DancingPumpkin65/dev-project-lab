@@ -83,6 +83,18 @@ test('reports an exact budget balance after filters and refunds', () => {
   assert.throws(() => summarize(rows, { budget: '1.1' }), /Budget/)
 })
 
+test('CLI reads JSON Lines from standard input with exact amounts and line diagnostics', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const run = input => spawnSync(process.execPath, [cli, '-', '--input-format', 'jsonl'], { encoding: 'utf8', input })
+  const valid = run('\uFEFF{"category":"Food","amount":"0.10"}\r\n\n{"category":"Food","amount":"0.20"}')
+  assert.equal(valid.status, 0)
+  assert.equal(JSON.parse(valid.stdout).total, '0.30')
+  const invalid = run('{"category":"Food","amount":"0.10"}\n\n{')
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /line 3/)
+  assert.equal(invalid.stdout, '')
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))

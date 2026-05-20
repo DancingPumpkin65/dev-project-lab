@@ -2,6 +2,30 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
+async function readExpenses(file, format) {
+  if (!['json', 'jsonl'].includes(format)) throw new Error('Input format must be json or jsonl')
+  let source
+  if (file === '-') {
+    process.stdin.setEncoding('utf8')
+    source = ''
+    for await (const chunk of process.stdin) source += chunk
+  } else {
+    source = await readFile(file, 'utf8')
+  }
+  source = source.replace(/^\uFEFF/, '')
+  if (format === 'json') return JSON.parse(source)
+  const expenses = []
+  for (const [index, line] of source.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue
+    try {
+      expenses.push(JSON.parse(line))
+    } catch {
+      throw new Error(`Invalid JSON on line ${index + 1}`)
+    }
+  }
+  return expenses
+}
+
 function decimal(cents) {
   const magnitude = cents < 0n ? -cents : cents
   const digits = magnitude.toString().padStart(3, '0')
@@ -81,15 +105,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         until: { type: 'string' },
         category: { type: 'string', multiple: true },
         monthly: { type: 'boolean' },
-        budget: { type: 'string' }
+        budget: { type: 'string' },
+        'input-format': { type: 'string' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] EXPENSES.json')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl] (FILE | -)')
     }
-    const source = await readFile(positionals[0], 'utf8')
-    console.log(JSON.stringify(summarize(JSON.parse(source), values), null, 2))
+    const expenses = await readExpenses(positionals[0], values['input-format'] ?? 'json')
+    console.log(JSON.stringify(summarize(expenses, values), null, 2))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
