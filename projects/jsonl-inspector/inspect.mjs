@@ -32,11 +32,15 @@ async function loadContract(file) {
       Object.values(types).some(type => !jsonTypes.has(type))) {
     throw new Error('Contract types must map field names to JSON types')
   }
+  if (contract.closed !== undefined && typeof contract.closed !== 'boolean') {
+    throw new Error('Contract closed must be a boolean')
+  }
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map() } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false } = {}) {
   const requiredFields = new Set(required)
+  const allowedFields = closed ? new Set([...requiredFields, ...expectedTypes.keys()]) : null
   let records = 0
   let lineNumber = 0
   const fields = new Map()
@@ -63,6 +67,9 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
 
     records++
     for (const [name, value] of Object.entries(row)) {
+      if (allowedFields && !allowedFields.has(name)) {
+        throw new Error(`Line ${lineNumber}: unexpected field ${JSON.stringify(name)}`)
+      }
       let type = typeof value
       if (value === null) type = 'null'
       if (Array.isArray(value)) type = 'array'
@@ -117,7 +124,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     input.setEncoding('utf8')
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
-      const report = await inspect(lines, { required, selected: values.field, expectedTypes })
+      const report = await inspect(lines, { required, selected: values.field, expectedTypes, closed: contract.closed })
       console.log(JSON.stringify(report, null, 2))
     } finally {
       lines.close()

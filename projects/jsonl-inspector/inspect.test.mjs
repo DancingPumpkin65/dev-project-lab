@@ -92,6 +92,13 @@ test('loads a reusable contract and rejects conflicting CLI type rules', t => {
   assert.match(run('{}').stderr, /Contract types/)
 })
 
+test('closed contracts allow only fields declared by validation rules', async () => {
+  const rules = { closed: true, required: ['city'], expectedTypes: new Map([['temperature', 'number']]) }
+  assert.equal((await inspect(['{"city":"Rabat","temperature":25}'], rules)).records, 1)
+  await assert.rejects(inspect(['{"city":"Rabat","other":true}'], { ...rules, selected: ['city'] }),
+    /Line 1: unexpected field "other"/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
