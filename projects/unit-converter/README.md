@@ -76,6 +76,8 @@ Inductance supports `H`, `mH`, `uH`, `nH`.
 
 Conductance supports `S`, `mS`, `uS`, and `nS`.
 
+Magnetic flux supports `Wb`, `mWb`, `uWb`, and `Mx`.
+
 Magnetic flux density supports `T`, `mT`, `uT`, and `gauss`.
 
 Volumetric flow supports `L/s`, `L/min`, `m3/h`, and `gal_US/min`.

@@ -122,6 +122,11 @@ test('support low-frequency and terahertz measurements', () => {
   assert.equal(convert(500, 'mHz', 'Hz'), 0.5)
 })
 
+test('convert magnetic flux in webers and maxwells', () => {
+  assert.equal(convert(1e8, 'Mx', 'Wb'), 1)
+  assert.throws(() => convert(1, 'Wb', 'T'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
