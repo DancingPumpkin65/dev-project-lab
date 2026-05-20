@@ -115,6 +115,11 @@ test('agenda includes overdue and same-day pending tasks in due-date order', t =
   assert.deepEqual(result.stdout.trim().split('\n').map(line => JSON.parse(line).id), [3, 2])
   assert.equal(run('agenda', '2028-02-28').stdout, '')
   assert.equal(run('agenda', '2028-02-30').status, 1)
+  const bounded = run('agenda-between', '2028-03-01', '2028-03-02')
+  assert.equal(bounded.status, 0)
+  assert.deepEqual(bounded.stdout.trim().split('\n').map(line => JSON.parse(line).id), [2, 1])
+  assert.equal(run('agenda-between', '2028-03-02', '2028-03-01').status, 1)
+  assert.equal(run('agenda-between', '2028-02-30', '2028-03-02').status, 1)
 })
 
 test('unschedule is idempotent and keeps the pending task', t => {
