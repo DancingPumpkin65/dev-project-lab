@@ -38,7 +38,7 @@ Plane angles support `rad deg turn grad arcmin arcsec mrad`. Negative values rep
 
 Frequency supports `uHz mHz Hz kHz MHz GHz THz rpm`. One revolution per minute represents one cycle per 60 seconds.
 
-Use `--list-json` for a JSON object keyed by measurement family, with the accepted symbols in each family. It uses the same catalog as `--list`.
+Use `--list-json` for a JSON object keyed by measurement family, with the accepted symbols in each family. It uses the same catalog as `--list`. Use `--list-family NAME` to print just the JSON array for one family.
 
 Append `--details` to a single or batch conversion to emit JSON records with the original value, source unit, target unit, and result. Combine it with `--places=N` to get the result as a fixed-decimal string.
 

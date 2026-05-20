@@ -141,6 +141,7 @@ const help = `${usage}
 Discovery
   --list             List unit symbols by family
   --list-json        Print the unit catalog as JSON
+  --list-family NAME Print the symbols for one measurement family
   --to-all VALUE UNIT  Convert to each compatible target as JSON
   --factor FROM TO   Print the multiplier for a same-family linear conversion
   --compatible UNIT  List valid targets for UNIT as a JSON array
@@ -217,6 +218,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const group = Object.values(groups).find(group => group.has(from) && group.has(to))
       if (!group) throw new Error('--factor requires two units from a linear measurement family')
       console.log(format(group.get(from) / group.get(to)))
+    } else if (args.length === 2 && value === '--list-family' && places === undefined && significant === undefined && !details) {
+      const catalog = { ...groups, temperature: temperatures }
+      if (!Object.hasOwn(catalog, from)) throw new Error(`Unknown measurement family: ${from}`)
+      console.log(JSON.stringify([...catalog[from].keys()]))
     } else if (args.length === 2 && value === '--compatible' && places === undefined && significant === undefined && !details) {
       console.log(JSON.stringify(compatibleTargets(from)))
     } else if (args.length === 3 && value === '--to-all' && !details) {

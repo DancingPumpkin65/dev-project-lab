@@ -134,6 +134,15 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('lists one family without accepting inherited object names', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = name => spawnSync(process.execPath, [cli, '--list-family', name], { encoding: 'utf8' })
+  assert.deepEqual(JSON.parse(run('temperature').stdout), ['C', 'F', 'K'])
+  const invalid = run('toString')
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /Unknown measurement family/)
+})
+
 test('reports all compatible results with requested formatting', () => {
   const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
   const run = (...args) => spawnSync(process.execPath, [cli, '--to-all', ...args], { encoding: 'utf8' })
