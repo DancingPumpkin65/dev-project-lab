@@ -81,6 +81,19 @@ export function formatChecksumList(manifest) {
     `${sha256} *${path === '-' ? './-' : path}\n`).join('')
 }
 
+export function parseChecksumList(text) {
+  const files = []
+  for (const [index, line] of text.replace(/^\uFEFF/, '').split(/\r?\n/).entries()) {
+    if (!line) continue
+    const match = /^([a-f0-9]{64}) [ *](.+)$/i.exec(line)
+    if (!match) throw new Error(`Invalid checksum list record on line ${index + 1}`)
+    const [, sha256, name] = match
+    files.push({ path: name.replace(/^\.\//, ''), sha256 })
+  }
+  const manifest = { version: 1, algorithm: 'sha256', files }
+  return { ...manifest, files: validateManifest(manifest) }
+}
+
 export async function verifyManifest(directory, manifest) {
   const files = validateManifest(manifest)
   const root = await realpath(directory)
@@ -126,6 +139,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (command === 'export-list' && file && expected === undefined) {
       const manifest = JSON.parse(await readFile(file, 'utf8'))
       process.stdout.write(formatChecksumList(manifest))
+    } else if (command === 'import-list' && file && expected === undefined) {
+      const manifest = parseChecksumList(await readFile(file, 'utf8'))
+      console.log(JSON.stringify(manifest, null, 2))
     } else if (command === 'compare' && file && expected && !extra.length) {
       const before = JSON.parse(await readFile(file, 'utf8'))
       const after = JSON.parse(await readFile(expected, 'utf8'))
@@ -146,7 +162,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {

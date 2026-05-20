@@ -123,6 +123,22 @@ test('exports a manifest as SHA-256 binary-mode records', t => {
   assert.equal(result.stdout, `${abcSHA256} *sub dir/example\n${abcSHA256} *./-\n`)
 })
 
+test('imports portable checksum lists and rejects traversal or malformed rows', t => {
+  const file = fixture(t)
+  writeFileSync(file, `\uFEFF${abcSHA256}  ./read me.txt\r\n${abcSHA256.toUpperCase()} *binary\r\n`)
+  const result = run('import-list', file)
+  assert.equal(result.status, 0)
+  assert.deepEqual(JSON.parse(result.stdout).files, [
+    { path: 'read me.txt', sha256: abcSHA256 }, { path: 'binary', sha256: abcSHA256 }
+  ])
+  for (const content of [`${abcSHA256} *../outside\n`, `bad data\n`, `${abcSHA256} *repeated\n${abcSHA256} *./repeated\n`]) {
+    writeFileSync(file, content)
+    const malformed = run('import-list', file)
+    assert.equal(malformed.status, 2)
+    assert.equal(malformed.stdout, '')
+  }
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')
