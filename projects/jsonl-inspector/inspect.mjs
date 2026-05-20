@@ -1,4 +1,5 @@
 import { createReadStream } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -17,6 +18,21 @@ function parseTypes(rules = []) {
     types.set(name, type)
   }
   return types
+}
+
+async function loadContract(file) {
+  if (file === undefined) return {}
+  const contract = JSON.parse(await readFile(file, 'utf8'))
+  if (contract?.version !== 1 || (contract.required !== undefined &&
+      (!Array.isArray(contract.required) || contract.required.some(name => typeof name !== 'string')))) {
+    throw new Error('Invalid version 1 contract or required field list')
+  }
+  const types = contract.types ?? {}
+  if (typeof types !== 'object' || Array.isArray(types) ||
+      Object.values(types).some(type => !jsonTypes.has(type))) {
+    throw new Error('Contract types must map field names to JSON types')
+  }
+  return contract
 }
 
 export async function inspect(lines, { required = [], selected, expectedTypes = new Map() } = {}) {
@@ -79,20 +95,29 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       options: {
         require: { type: 'string', multiple: true },
         field: { type: 'string', multiple: true },
-        type: { type: 'string', multiple: true }
+        type: { type: 'string', multiple: true },
+        contract: { type: 'string' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] (FILE | -)')
+      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] (FILE | -)')
     }
-    const expectedTypes = parseTypes(values.type)
+    const contract = await loadContract(values.contract)
+    const expectedTypes = new Map(Object.entries(contract.types ?? {}))
+    for (const [field, type] of parseTypes(values.type)) {
+      if (expectedTypes.has(field) && expectedTypes.get(field) !== type) {
+        throw new Error(`Conflicting type rules for ${JSON.stringify(field)}`)
+      }
+      expectedTypes.set(field, type)
+    }
+    const required = [...(contract.required ?? []), ...(values.require ?? [])]
     const [file] = positionals
     const input = file === '-' ? process.stdin : createReadStream(file)
     input.setEncoding('utf8')
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
-      const report = await inspect(lines, { required: values.require, selected: values.field, expectedTypes })
+      const report = await inspect(lines, { required, selected: values.field, expectedTypes })
       console.log(JSON.stringify(report, null, 2))
     } finally {
       lines.close()

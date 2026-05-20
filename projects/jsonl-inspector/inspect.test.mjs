@@ -76,6 +76,22 @@ test('CLI type rules check present fields even outside the report projection', (
   assert.match(wrong.stderr, /Line 1: field "city" expected string, got boolean/)
 })
 
+test('loads a reusable contract and rejects conflicting CLI type rules', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'jsonl-contract-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'contract.json')
+  writeFileSync(file, JSON.stringify({ version: 1, required: ['city'], types: { city: 'string' } }))
+  const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+  const run = (input, ...args) => spawnSync(process.execPath, [cli, '-', '--contract', file, ...args],
+    { encoding: 'utf8', input })
+  assert.equal(run('{"city":"Rabat"}').status, 0)
+  assert.match(run('{}').stderr, /missing required field/)
+  assert.match(run('{"city":4}').stderr, /expected string/)
+  assert.match(run('{"city":4}', '--type', 'city=number').stderr, /Conflicting type rules/)
+  writeFileSync(file, '{"version":1,"types":{"city":"invalid"}}')
+  assert.match(run('{}').stderr, /Contract types/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
