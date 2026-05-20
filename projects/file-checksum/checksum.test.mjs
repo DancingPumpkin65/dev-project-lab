@@ -112,6 +112,17 @@ test('CLI hashes and verifies data from stdin without treating it as text', () =
   assert.equal(stdin('verify', '-', '0'.repeat(64)).status, 1)
 })
 
+test('exports a manifest as SHA-256 binary-mode records', t => {
+  const file = fixture(t)
+  writeFileSync(file, JSON.stringify({ version: 1, algorithm: 'sha256', files: [
+    { path: 'sub dir/example', sha256: abcSHA256.toUpperCase() },
+    { path: '-', sha256: abcSHA256 }
+  ] }))
+  const result = run('export-list', file)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout, `${abcSHA256} *sub dir/example\n${abcSHA256} *./-\n`)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

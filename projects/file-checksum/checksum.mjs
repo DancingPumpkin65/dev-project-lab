@@ -76,6 +76,11 @@ function validateManifest(manifest) {
   })
 }
 
+export function formatChecksumList(manifest) {
+  return validateManifest(manifest).map(({ path, sha256 }) =>
+    `${sha256} *${path === '-' ? './-' : path}\n`).join('')
+}
+
 export async function verifyManifest(directory, manifest) {
   const files = validateManifest(manifest)
   const root = await realpath(directory)
@@ -118,6 +123,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const report = await verifyManifest(file, manifest)
       console.log(JSON.stringify(report, null, 2))
       if (!report.ok) process.exitCode = 1
+    } else if (command === 'export-list' && file && expected === undefined) {
+      const manifest = JSON.parse(await readFile(file, 'utf8'))
+      process.stdout.write(formatChecksumList(manifest))
     } else if (command === 'compare' && file && expected && !extra.length) {
       const before = JSON.parse(await readFile(file, 'utf8'))
       const after = JSON.parse(await readFile(expected, 'utf8'))
@@ -138,7 +146,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {
