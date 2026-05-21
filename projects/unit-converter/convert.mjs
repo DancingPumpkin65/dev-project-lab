@@ -48,17 +48,30 @@ function batchValues(requests, perform, expected) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const [value, from, to] = process.argv.slice(2)
-    if (process.argv.length === 3 && value === '--list') {
+    const args = process.argv.slice(2)
+    const option = args.at(-1)
+    let places
+    if (option?.startsWith('--places=')) {
+      const digits = args.pop().slice('--places='.length)
+      if (!/^(?:[0-9]|1[0-5])$/.test(digits)) throw new Error('Decimal places must be an integer from 0 to 15')
+      places = Number(digits)
+    }
+    const [value, from, to] = args
+    const format = number => {
+      if (places === undefined) return number
+      if (Math.abs(number) >= 1e21) throw new Error('Value is too large for fixed decimal output')
+      return number.toFixed(places)
+    }
+    if (args.length === 1 && value === '--list' && places === undefined) {
       for (const [name, units] of Object.entries({ ...groups, temperature: temperatures })) {
         console.log(`${name}: ${[...units.keys()].join(' ')}`)
       }
-    } else if (process.argv.length === 5 && value === '--batch') {
+    } else if (args.length === 3 && value === '--batch') {
       const values = JSON.parse(readFileSync(0, 'utf8'))
       convert(0, from, to)
       const results = batchValues(values, entry => convert(entry, from, to), 'Expected a JSON array of numbers')
-      console.log(JSON.stringify(results))
-    } else if (process.argv.length === 3 && value === '--mixed') {
+      console.log(JSON.stringify(results.map(format)))
+    } else if (args.length === 1 && value === '--mixed') {
       const requests = JSON.parse(readFileSync(0, 'utf8'))
       const results = batchValues(requests, request => {
         if (!request || typeof request !== 'object' || Array.isArray(request)) {
@@ -66,12 +79,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         }
         return convert(request.value, request.from, request.to)
       }, 'Expected a JSON array of conversion requests')
-      console.log(JSON.stringify(results))
+      console.log(JSON.stringify(results.map(format)))
     } else {
-      if (process.argv.length !== 5 || !value.trim()) {
-        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --batch FROM TO | --mixed)')
+      if (args.length !== 3 || !value.trim() || value === '--list') {
+        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --batch FROM TO | --mixed) [--places=N]')
       }
-      console.log(convert(Number(value), from, to))
+      console.log(format(convert(Number(value), from, to)))
     }
   } catch (error) {
     console.error(error.message)

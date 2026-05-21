@@ -68,6 +68,17 @@ test('mixed batches preserve input order and fail without partial output', () =>
   assert.equal(run({}).status, 1)
 })
 
+test('formats fixed decimal places in single and batch output without losing trailing zeros', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input })
+  assert.equal(run(['-2', 'km', 'm', '--places=2']).stdout.trim(), '-2000.00')
+  assert.equal(run(['1', 'm', 'ft', '--places=2']).stdout.trim(), '3.28')
+  assert.deepEqual(JSON.parse(run(['--batch', 'km', 'm', '--places=1'], '[1,2]').stdout),
+    ['1000.0', '2000.0'])
+  assert.equal(run(['1', 'm', 'm', '--places=16']).status, 1)
+  assert.equal(run(['1e21', 'm', 'm', '--places=2']).status, 1)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)

@@ -14,4 +14,6 @@ Use `--batch FROM TO` with a JSON array on standard input to convert several num
 
 Use `--mixed` to convert a JSON array of `{ "value": 2, "from": "km", "to": "m" }` records from standard input. Each record sets its own units, and results appear in the same order.
 
+Append `--places=N` to a conversion command for fixed decimal output with 0 to 15 decimal places. Batch output uses JSON strings to preserve trailing zeros. Values with magnitude at least `1e21` are outside fixed decimal output range.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
