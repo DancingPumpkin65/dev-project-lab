@@ -54,6 +54,20 @@ test('batch CLI converts in input order and reports invalid values without parti
   assert.match(invalid.stderr, /Value 2/)
 })
 
+test('mixed batches preserve input order and fail without partial output', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = entries => spawnSync(process.execPath, [cli, '--mixed'], {
+    encoding: 'utf8', input: JSON.stringify(entries)
+  })
+  const good = { value: 2, from: 'km', to: 'm' }
+  assert.deepEqual(JSON.parse(run([good, { value: 2, from: 'min', to: 's' }]).stdout), [2000, 120])
+  const failed = run([good, null])
+  assert.equal(failed.status, 1)
+  assert.equal(failed.stdout, '')
+  assert.match(failed.stderr, /Value 2/)
+  assert.equal(run({}).status, 1)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)

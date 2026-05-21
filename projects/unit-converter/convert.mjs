@@ -35,6 +35,17 @@ export function convert(value, from, to) {
   return result
 }
 
+function batchValues(requests, perform, expected) {
+  if (!Array.isArray(requests)) throw new Error(expected)
+  return requests.map((request, index) => {
+    try {
+      return perform(request)
+    } catch (error) {
+      throw new Error(`Value ${index + 1}: ${error.message}`)
+    }
+  })
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [value, from, to] = process.argv.slice(2)
@@ -44,19 +55,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
     } else if (process.argv.length === 5 && value === '--batch') {
       const values = JSON.parse(readFileSync(0, 'utf8'))
-      if (!Array.isArray(values)) throw new Error('Expected a JSON array of numbers')
       convert(0, from, to)
-      const results = values.map((entry, index) => {
-        try {
-          return convert(entry, from, to)
-        } catch (error) {
-          throw new Error(`Value ${index + 1}: ${error.message}`)
+      const results = batchValues(values, entry => convert(entry, from, to), 'Expected a JSON array of numbers')
+      console.log(JSON.stringify(results))
+    } else if (process.argv.length === 3 && value === '--mixed') {
+      const requests = JSON.parse(readFileSync(0, 'utf8'))
+      const results = batchValues(requests, request => {
+        if (!request || typeof request !== 'object' || Array.isArray(request)) {
+          throw new Error('Expected an object with value, from and to')
         }
-      })
+        return convert(request.value, request.from, request.to)
+      }, 'Expected a JSON array of conversion requests')
       console.log(JSON.stringify(results))
     } else {
       if (process.argv.length !== 5 || !value.trim()) {
-        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --batch FROM TO)')
+        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --batch FROM TO | --mixed)')
       }
       console.log(convert(Number(value), from, to))
     }

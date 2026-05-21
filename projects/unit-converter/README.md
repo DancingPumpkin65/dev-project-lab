@@ -12,4 +12,6 @@ The example prints `2000`. Supported units are length (`m km cm mi ft`), mass (`
 
 Use `--batch FROM TO` with a JSON array on standard input to convert several numbers. For example, `echo '[1,2]' | node projects/unit-converter/convert.mjs --batch km m` prints `[1000,2000]`. Invalid entries report their one-based position and produce no output.
 
+Use `--mixed` to convert a JSON array of `{ "value": 2, "from": "km", "to": "m" }` records from standard input. Each record sets its own units, and results appear in the same order.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
