@@ -123,5 +123,14 @@ for (const entry of ['app.js', 'index.js']) {
         assert.equal((await request('/deleteItem/1', 'DELETE')).statuscode, 204);
         assert.equal((await request('/deleteItem/2', 'DELETE')).statuscode, 204);
         assert.equal((await request('/deleteItem/2', 'DELETE')).statuscode, 404);
+        const snapshot = [{ id: 'legacy item', name: '  Keep spacing  ' }, { id: 42, name: 'Other' }];
+        const restore = '/api/v1/inventory/restore';
+        assert.equal((await request(restore, 'POST', [snapshot[0], null], 400)).item, 2);
+        assert.equal((await request('/api/v1/items')).total, 0);
+        assert.deepEqual(await request(preview, 'POST', snapshot), { items: 2, existing: 0, canRestore: true });
+        assert.deepEqual(await request(restore, 'POST', snapshot), { restored: 2 });
+        assert.deepEqual(await request('/api/v1/inventory/export'), snapshot);
+        assert.equal((await request(restore, 'POST', snapshot, 409)).error, 'Restore requires an empty inventory');
+        assert.deepEqual(await request('/api/v1/inventory/export'), snapshot);
     });
 }

@@ -29,4 +29,13 @@ router.post('/preview', (req, res) => {
     return res.json({ items: snapshot.items.length, existing: existing.length, canRestore: existing.length === 0 });
 });
 
+router.post('/restore', (req, res) => {
+    const snapshot = inspectSnapshot(req.body);
+    if (!snapshot.items) return res.status(400).json(snapshot);
+    if (!itemModel.restoreItems(snapshot.items)) {
+        return res.status(409).json({ error: 'Restore requires an empty inventory' });
+    }
+    return res.json({ restored: snapshot.items.length });
+});
+
 module.exports = router;

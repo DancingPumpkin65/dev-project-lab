@@ -34,4 +34,10 @@ const renameItem = (id, name) => store.change(items => {
     return item;
 });
 
-module.exports = { getAllItems, findItem, addItem, addItems, deleteItem, renameItem };
+const restoreItems = entries => store.change(items => {
+    if (items.length) return false;
+    for (const entry of entries) items.push({ ...entry });
+    return true;
+});
+
+module.exports = { getAllItems, findItem, addItem, addItems, deleteItem, renameItem, restoreItems };
