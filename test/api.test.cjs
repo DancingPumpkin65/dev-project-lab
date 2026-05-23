@@ -103,6 +103,12 @@ for (const entry of ['app.js', 'index.js']) {
         assert.deepEqual(await exported.json(), [
             { id: 1, name: 'Item 1' }, { id: 2, name: 'Item 2' }, seed, { id: 9, name: 'Clips' }
         ]);
+        const preview = '/api/v1/inventory/preview';
+        assert.deepEqual(await request(preview, 'POST', [{ id: 'prefix with spaces', name: ' Legacy ' }]),
+            { items: 1, existing: 4, canRestore: false });
+        assert.equal((await request(preview, 'POST', [seed, { ...seed, id: '8' }], 400)).item, 2);
+        assert.equal((await request(preview, 'POST', [null], 400)).item, 1);
+        assert.equal((await request('/api/v1/items')).total, 4);
         await request('/api/v1/items/8', 'DELETE', undefined, 204);
         await request('/api/v1/items/9', 'DELETE', undefined, 204);
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
