@@ -196,6 +196,26 @@ test('strict line mode rejects physical blank lines and permits one final newlin
   assert.equal(JSON.parse(collected.stdout).rejected, 1)
 })
 
+test('stops consuming records immediately at a configured error limit', async () => {
+  async function* input() {
+    yield '{"valid":true}'
+    yield '{}'
+    yield '{'
+    throw new Error('Read beyond error limit')
+  }
+  const report = await inspect(input(), { required: ['valid'], collectErrors: true, maxErrors: 2 })
+  assert.equal(report.limitReached, true)
+  assert.equal(report.records, 1)
+  assert.deepEqual(report.errors.map(error => error.line), [2, 3])
+  const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+  const run = (...args) => spawnSync(process.execPath, [cli, '-', ...args], { encoding: 'utf8', input: '{\n{}' })
+  const limited = run('--collect-errors', '--max-errors', '1')
+  assert.equal(limited.status, 1)
+  assert.equal(JSON.parse(limited.stdout).records, 0)
+  assert.match(run('--max-errors', '1').stderr, /requires collection/)
+  assert.match(run('--collect-errors', '--max-errors', '0').stderr, /positive integer/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

@@ -15,7 +15,7 @@ Use `--type FIELD=TYPE` to check present values against a JSON type (`array`, `b
 
 Use `--contract RULES.json` to reuse rules across pipelines. For example, `{"version":1,"required":["city"],"types":{"city":"string"}}` requires each record to have a string `city`. Set `"closed":true` to reject fields outside fields declared by the contract or CLI rules. Add `"enums":{"state":["ready","paused"]}` to restrict present field values to an explicit set of JSON scalars. A number and its string representation count as different values. CLI rules may add constraints. Conflicting type rules are rejected before reading records.
 
-Use `--collect-errors` to scan the full input, report up to 100 rejected lines, and summarize valid records only. The report counts all rejected records and flags truncated diagnostics. The command exits with status 1 if it rejects any record.
+Use `--collect-errors` to scan the full input, report up to 100 rejected lines, and summarize valid records only. The report counts all rejected records and flags truncated diagnostics. The command exits with status 1 if it rejects any record. Pair `--collect-errors` with `--max-errors N` to stop after N rejected records. A report with `limitReached: true` covers only the lines scanned up to that limit.
 
 Use `"ranges":{"score":{"min":0,"max":100}}` to require finite numbers within inclusive bounds whenever the field is present. Either bound may be omitted. Combine a range with `required` if the field must always appear.
 

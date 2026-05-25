@@ -81,7 +81,10 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {}, strictLines = false } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {}, strictLines = false, maxErrors } = {}) {
+  if (maxErrors !== undefined && (!collectErrors || !Number.isSafeInteger(maxErrors) || maxErrors < 1)) {
+    throw new Error('Error limit requires collection and a positive integer')
+  }
   if (!Array.isArray(integers) || integers.some(name => typeof name !== 'string')) {
     throw new Error('Contract integers must list field names')
   }
@@ -115,6 +118,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
     lineNumber++
     if (!line.trim()) {
       if (strictLines) reject('blank line')
+      if (rejected === maxErrors) break
       continue
     }
     let row
@@ -122,16 +126,19 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
       row = JSON.parse(line)
     } catch {
       reject('invalid JSON')
+      if (rejected === maxErrors) break
       continue
     }
     if (!row || typeof row !== 'object' || Array.isArray(row)) {
       reject('expected a JSON object')
+      if (rejected === maxErrors) break
       continue
     }
 
     for (const name of requiredFields) {
       if (!Object.hasOwn(row, name)) {
         reject(`missing required field ${JSON.stringify(name)}`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
     }
@@ -140,6 +147,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
     for (const [name, value] of Object.entries(row)) {
       if (allowedFields && !allowedFields.has(name)) {
         reject(`unexpected field ${JSON.stringify(name)}`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       let type = typeof value
@@ -148,10 +156,12 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
       const expected = expectedTypes.get(name)
       if (expected && expected !== type) {
         reject(`field ${JSON.stringify(name)} expected ${expected}, got ${type}`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       if (choices.has(name) && !choices.get(name).has(value)) {
         reject(`field ${JSON.stringify(name)} has a disallowed value`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       const bounds = boundsByField.get(name)
@@ -159,23 +169,28 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
           (bounds.min !== undefined && value < bounds.min) ||
           (bounds.max !== undefined && value > bounds.max))) {
         reject(`field ${JSON.stringify(name)} is outside its numeric range`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       if (lengthRules.has(name) && !lengthRules.get(name)(value)) {
         reject(`field ${JSON.stringify(name)} does not meet its string length rule`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       if (arrayRules.has(name) && !arrayRules.get(name)(value)) {
         reject(`field ${JSON.stringify(name)} does not meet its array size rule`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       if (integerFields.has(name) && !Number.isSafeInteger(value)) {
         reject(`field ${JSON.stringify(name)} must be a safe integer`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       const prefix = prefixRules.get(name)
       if (prefix && (typeof value !== 'string' || !value.startsWith(prefix))) {
         reject(`field ${JSON.stringify(name)} is missing its required prefix`)
+        if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
       attributes.push([name, type, value])
@@ -205,6 +220,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
   return {
     records,
     ...(collectErrors && { rejected, errors, truncated: rejected > errors.length }),
+    ...(maxErrors !== undefined && { limitReached: rejected === maxErrors }),
     fields: [...fields.keys()].sort().map(name => {
       const { present, types, numeric } = fields.get(name)
       return { name, present, missing: records - present, types, ...(numeric && { numeric }) }
@@ -222,12 +238,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         contract: { type: 'string' },
         'collect-errors': { type: 'boolean' },
         'strict-lines': { type: 'boolean' },
+        'max-errors': { type: 'string' },
         'numeric-stats': { type: 'boolean' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] [--collect-errors] [--strict-lines] [--numeric-stats] (FILE | -)')
+      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] [--collect-errors] [--strict-lines] [--max-errors N] [--numeric-stats] (FILE | -)')
     }
     const contract = await loadContract(values.contract)
     const expectedTypes = new Map(Object.entries(contract.types ?? {}))
@@ -238,6 +255,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       expectedTypes.set(field, type)
     }
     const required = [...(contract.required ?? []), ...(values.require ?? [])]
+    const limit = values['max-errors']
+    if (limit !== undefined && !/^[1-9][0-9]*$/.test(limit)) {
+      throw new Error('Error limit must be a positive integer')
+    }
     const [file] = positionals
     const input = file === '-' ? process.stdin : createReadStream(file)
     input.setEncoding('utf8')
@@ -245,7 +266,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const report = await inspect(lines, {
         required, selected: values.field, expectedTypes, closed: contract.closed,
-        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, prefixes: contract.prefixes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats'], strictLines: values['strict-lines']
+        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, prefixes: contract.prefixes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats'], strictLines: values['strict-lines'],
+        maxErrors: limit === undefined ? undefined : Number(limit)
       })
       console.log(JSON.stringify(report, null, 2))
       if (report.rejected) process.exitCode = 1
