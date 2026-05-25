@@ -122,7 +122,7 @@ for (const entry of ['app.js', 'index.js']) {
             assert.deepEqual(await response.json(), { error: message });
         }
         assert.deepEqual(await request(preview, 'POST', [{ id: 'prefix with spaces', name: ' Legacy ' }]),
-            { items: 1, existing: 4, canRestore: false });
+            { items: 1, existing: 4, canRestore: false, alreadyRestored: false });
         assert.equal((await request(preview, 'POST', [seed, { ...seed, id: '8' }], 400)).item, 2);
         assert.equal((await request(preview, 'POST', [null], 400)).item, 1);
         assert.equal((await request('/api/v1/items')).total, 4);
@@ -144,10 +144,13 @@ for (const entry of ['app.js', 'index.js']) {
         const restore = '/api/v1/inventory/restore';
         assert.equal((await request(restore, 'POST', [snapshot[0], null], 400)).item, 2);
         assert.equal((await request('/api/v1/items')).total, 0);
-        assert.deepEqual(await request(preview, 'POST', snapshot), { items: 2, existing: 0, canRestore: true });
+        assert.deepEqual(await request(preview, 'POST', snapshot), { items: 2, existing: 0, canRestore: true, alreadyRestored: false });
         assert.deepEqual(await request(restore, 'POST', snapshot), { restored: 2 });
         assert.deepEqual(await request('/api/v1/inventory/export'), snapshot);
         assert.deepEqual(await request(restore, 'POST', snapshot), { restored: 2 });
+        assert.deepEqual(await request(preview, 'POST', snapshot),
+            { items: 2, existing: 2, canRestore: true, alreadyRestored: true });
+        assert.equal((await request(preview, 'POST', snapshot.slice().reverse())).canRestore, false);
         assert.equal((await request(restore, 'POST', snapshot.slice().reverse(), 409)).error,
             'Restore requires an empty inventory');
         assert.deepEqual(await request('/api/v1/inventory/export'), snapshot);

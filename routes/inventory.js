@@ -34,8 +34,7 @@ router.get('/export', (req, res) => {
 router.post('/preview', (req, res) => {
     const snapshot = inspectSnapshot(req.body);
     if (!snapshot.items) return res.status(400).json(snapshot);
-    const existing = itemModel.getAllItems();
-    return res.json({ items: snapshot.items.length, existing: existing.length, canRestore: existing.length === 0 });
+    return res.json(itemModel.previewRestore(snapshot.items));
 });
 
 router.post('/restore', (req, res) => {

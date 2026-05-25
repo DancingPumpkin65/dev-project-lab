@@ -36,14 +36,19 @@ const renameItem = (id, name) => store.change(items => {
     return item;
 });
 
+const sameItems = (items, entries) => items.length === entries.length &&
+    items.every((item, index) => item.id === entries[index].id && item.name === entries[index].name);
+
+const previewRestore = entries => {
+    const items = getAllItems();
+    const alreadyRestored = items.length > 0 && sameItems(items, entries);
+    return { items: entries.length, existing: items.length, canRestore: !items.length || alreadyRestored, alreadyRestored };
+};
+
 const restoreItems = entries => store.change(items => {
-    if (items.length) {
-        const unchanged = items.length === entries.length && items.every((item, index) =>
-            item.id === entries[index].id && item.name === entries[index].name);
-        return unchanged ? undefined : false;
-    }
+    if (items.length) return sameItems(items, entries) ? undefined : false;
     for (const entry of entries) items.push({ ...entry });
     return true;
 });
 
-module.exports = { getAllItems, findItem, addItem, addItems, deleteItem, renameItem, restoreItems };
+module.exports = { getAllItems, findItem, addItem, addItems, deleteItem, renameItem, previewRestore, restoreItems };
