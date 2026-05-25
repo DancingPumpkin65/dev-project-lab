@@ -37,7 +37,11 @@ const renameItem = (id, name) => store.change(items => {
 });
 
 const restoreItems = entries => store.change(items => {
-    if (items.length) return false;
+    if (items.length) {
+        const unchanged = items.length === entries.length && items.every((item, index) =>
+            item.id === entries[index].id && item.name === entries[index].name);
+        return unchanged ? undefined : false;
+    }
     for (const entry of entries) items.push({ ...entry });
     return true;
 });

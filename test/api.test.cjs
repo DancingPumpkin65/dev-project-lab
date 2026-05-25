@@ -135,7 +135,9 @@ for (const entry of ['app.js', 'index.js']) {
         assert.deepEqual(await request(preview, 'POST', snapshot), { items: 2, existing: 0, canRestore: true });
         assert.deepEqual(await request(restore, 'POST', snapshot), { restored: 2 });
         assert.deepEqual(await request('/api/v1/inventory/export'), snapshot);
-        assert.equal((await request(restore, 'POST', snapshot, 409)).error, 'Restore requires an empty inventory');
+        assert.deepEqual(await request(restore, 'POST', snapshot), { restored: 2 });
+        assert.equal((await request(restore, 'POST', snapshot.slice().reverse(), 409)).error,
+            'Restore requires an empty inventory');
         assert.deepEqual(await request('/api/v1/inventory/export'), snapshot);
     });
 }
