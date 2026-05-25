@@ -81,7 +81,7 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {} } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {}, strictLines = false } = {}) {
   if (!Array.isArray(integers) || integers.some(name => typeof name !== 'string')) {
     throw new Error('Contract integers must list field names')
   }
@@ -113,7 +113,10 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
 
   recordsLoop: for await (const line of lines) {
     lineNumber++
-    if (!line.trim()) continue
+    if (!line.trim()) {
+      if (strictLines) reject('blank line')
+      continue
+    }
     let row
     try {
       row = JSON.parse(line)
@@ -218,12 +221,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         type: { type: 'string', multiple: true },
         contract: { type: 'string' },
         'collect-errors': { type: 'boolean' },
+        'strict-lines': { type: 'boolean' },
         'numeric-stats': { type: 'boolean' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] [--collect-errors] [--numeric-stats] (FILE | -)')
+      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] [--collect-errors] [--strict-lines] [--numeric-stats] (FILE | -)')
     }
     const contract = await loadContract(values.contract)
     const expectedTypes = new Map(Object.entries(contract.types ?? {}))
@@ -241,7 +245,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const report = await inspect(lines, {
         required, selected: values.field, expectedTypes, closed: contract.closed,
-        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, prefixes: contract.prefixes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
+        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, prefixes: contract.prefixes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats'], strictLines: values['strict-lines']
       })
       console.log(JSON.stringify(report, null, 2))
       if (report.rejected) process.exitCode = 1

@@ -7,7 +7,7 @@ node projects/jsonl-inspector/inspect.mjs projects/jsonl-inspector/example.jsonl
 node --test projects/jsonl-inspector/inspect.test.mjs
 ```
 
-The sample reports three records. Each top-level field shows how many records contain it, how many omit it, and how often each JSON type occurs. For example, `mm` is present twice, missing once, and has one number and one null. Input is streamed from a UTF-8 file. Pass `-` as the file argument to inspect data piped to standard input. Blank lines are skipped. Invalid JSON or a non-object record reports its line number and exits with status 1.
+The sample reports three records. Each top-level field shows how many records contain it, how many omit it, and how often each JSON type occurs. For example, `mm` is present twice, missing once, and has one number and one null. Input is streamed from a UTF-8 file. Pass `-` as the file argument to inspect data piped to standard input. Blank lines are skipped by default. Use `--strict-lines` to reject empty or whitespace-only lines. A single final line terminator is allowed. Invalid JSON or a non-object record reports its line number and exits with status 1.
 
 Use `--require FIELD` to reject records that omit a field. You can repeat the option. An explicitly present `null` counts as present. Use `--field FIELD` one or more times to limit the report. A selected field missing from every record still appears with a zero present count.
 

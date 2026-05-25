@@ -184,6 +184,18 @@ test('prefix rules match literal text and preserve case', async () => {
   await assert.rejects(inspect([], { prefixes: { code: '' } }), /nonempty strings/)
 })
 
+test('strict line mode rejects physical blank lines and permits one final newline', () => {
+  const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+  const run = (input, ...opts) => spawnSync(process.execPath, [cli, '-', '--strict-lines', ...opts],
+    { encoding: 'utf8', input })
+  assert.equal(run('{}\r\n').status, 0)
+  const failed = run('{}\r\n \r\n{}')
+  assert.match(failed.stderr, /Line 2: blank line/)
+  const collected = run('{}\n\n{}', '--collect-errors')
+  assert.equal(collected.status, 1)
+  assert.equal(JSON.parse(collected.stdout).rejected, 1)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
