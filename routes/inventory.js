@@ -1,3 +1,4 @@
+const { createHash } = require('node:crypto');
 const express = require('express');
 const itemModel = require('../models/itemModel');
 
@@ -28,7 +29,9 @@ router.get('/readiness', (req, res) => {
 });
 
 router.get('/export', (req, res) => {
-    res.attachment('inventory.json').json(itemModel.getAllItems());
+    const content = Buffer.from(JSON.stringify(itemModel.getAllItems()), 'utf8');
+    const digest = createHash('sha256').update(content).digest('base64');
+    res.attachment('inventory.json').set('Content-Digest', `sha-256=:${digest}:`).send(content);
 });
 
 router.post('/preview', (req, res) => {

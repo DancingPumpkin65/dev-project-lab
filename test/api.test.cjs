@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const { once } = require('node:events');
 const { createInterface } = require('node:readline');
 const { join } = require('node:path');
@@ -111,7 +112,11 @@ for (const entry of ['app.js', 'index.js']) {
         });
         assert.equal(exported.status, 200);
         assert.equal(exported.headers.get('content-disposition'), 'attachment; filename="inventory.json"');
-        assert.deepEqual(await exported.json(), [
+        const contents = Buffer.from(await exported.arrayBuffer());
+        const digest = createHash('sha256').update(contents).digest('base64');
+        assert.equal(exported.headers.get('content-digest'), `sha-256=:${digest}:`);
+        assert.match(exported.headers.get('content-type'), /^application\/json/);
+        assert.deepEqual(JSON.parse(contents.toString('utf8')), [
             { id: 1, name: 'Item 1' }, { id: 2, name: 'Item 2' }, seed, { id: 9, name: 'Clips' }
         ]);
         const preview = '/api/v1/inventory/preview';
