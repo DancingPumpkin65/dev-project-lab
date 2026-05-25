@@ -66,6 +66,11 @@ for (const entry of ['app.js', 'index.js']) {
             signal: AbortSignal.timeout(3000)
         });
         assert.equal(badPage.status, 400);
+        assert.deepEqual((await request('/api/v1/items?sort=-name&limit=1')).items,
+            [{ id: 2, name: 'Item 2' }]);
+        assert.equal((await request('/api/v1/items?sort=name&sort=-name', 'GET', undefined, 400)).error,
+            'Sort must be name or -name');
+        assert.equal((await request('/api/v1/items')).items[0].id, 1);
         assert.deepEqual(await request('/api/v1/items?q=ITEM&limit=1&offset=1'), {
             items: [{ id: 2, name: 'Item 2' }], total: 2, limit: 1, offset: 1
         });

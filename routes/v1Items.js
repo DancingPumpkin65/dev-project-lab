@@ -16,7 +16,10 @@ router.get('/', (req, res) => {
     if (!limit || !Number.isSafeInteger(offset)) {
         return res.status(400).json({ error: 'Use a limit from 1 to 100 and a nonnegative offset' });
     }
-    const { q } = req.query;
+    const { q, sort } = req.query;
+    if (sort !== undefined && !['name', '-name'].includes(sort)) {
+        return res.status(400).json({ error: 'Sort must be name or -name' });
+    }
     if (q !== undefined && (typeof q !== 'string' || !q.trim() || q.length > 120)) {
         return res.status(400).json({ error: 'Use one nonblank search term up to 120 characters' });
     }
@@ -25,7 +28,13 @@ router.get('/', (req, res) => {
     const items = term
         ? inventory.filter(item => item.name.normalize('NFC').toLowerCase().includes(term))
         : inventory;
-    return res.json({ items: items.slice(offset, offset + limit), total: items.length, limit, offset });
+    const ordered = sort === undefined ? items : items.slice().sort((left, right) => {
+        const a = left.name.normalize('NFC').toLowerCase();
+        const b = right.name.normalize('NFC').toLowerCase();
+        const direction = sort === 'name' ? 1 : -1;
+        return a < b ? -direction : a > b ? direction : 0;
+    });
+    return res.json({ items: ordered.slice(offset, offset + limit), total: items.length, limit, offset });
 });
 
 router.get('/:id', (req, res) => {
