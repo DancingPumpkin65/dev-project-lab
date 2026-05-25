@@ -251,6 +251,25 @@ test('verification summary counts mismatches, missing files, and unexpected path
     { matched: 0, mismatched: 1, missing: 1, unreadable: 0, unexpected: 1 })
 })
 
+test('changes-only reports suppress matches without changing outcomes or counts', t => {
+  const file = fixture(t)
+  const root = dirname(file)
+  const sumFile = join(root, 'sum.json')
+  writeFileSync(file, 'abc')
+  const fileEntry = { path: 'sample file.bin', sha256: abcSHA256 }
+  const save = files => writeFileSync(sumFile, JSON.stringify({ version: 1, algorithm: 'sha256', files }))
+  save([fileEntry])
+  const clean = run('verify-manifest', root, sumFile, '--changes-only', '--summary')
+  assert.equal(clean.status, 0)
+  assert.deepEqual(JSON.parse(clean.stdout).files, [])
+  assert.equal(JSON.parse(clean.stdout).summary.matched, 1)
+  save([fileEntry, { ...fileEntry, path: 'missing' }])
+  const changed = run('verify-manifest', root, sumFile, '--changes-only')
+  assert.equal(changed.status, 1)
+  assert.deepEqual(JSON.parse(changed.stdout).files.map(entry => entry.path), ['missing'])
+  assert.equal(run('verify-manifest', root, sumFile, '--changes-only', '--changes-only').status, 2)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

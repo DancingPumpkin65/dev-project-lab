@@ -123,7 +123,7 @@ export async function verifyManifest(directory, manifest, exact = false, options
   }
   return {
     ok: !unexpected?.length && results.every(result => result.status === 'match'),
-    files: results,
+    files: options.changesOnly ? results.filter(result => result.status !== 'match') : results,
     ...(exact && { unexpected }),
     ...(options.summary && { summary: verificationCounts(results, unexpected) })
   }
@@ -214,11 +214,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       })
       console.log(JSON.stringify(await snapshot(file, exclusions), null, 2))
     } else if (['verify-manifest', 'verify-tree', 'verify-list'].includes(command) && file && expected &&
-        (!extra.length || (extra.length === 1 && extra[0] === '--summary'))) {
+        extra.every(option => ['--summary', '--changes-only'].includes(option)) &&
+        new Set(extra).size === extra.length) {
       const contents = await readFile(expected, 'utf8')
       const manifest = command === 'verify-list' ? parseChecksumList(contents) : JSON.parse(contents)
       const report = await verifyManifest(file, manifest, command === 'verify-tree', {
-        summary: extra.includes('--summary')
+        summary: extra.includes('--summary'),
+        changesOnly: extra.includes('--changes-only')
       })
       console.log(JSON.stringify(report, null, 2))
       if (!report.ok) process.exitCode = 1
