@@ -245,6 +245,16 @@ test('show returns one task with due date and distinguishes missing IDs', t => {
   assert.match(absent.stderr, /Task 3 not found/)
 })
 
+test('lists only pending tasks without due dates', t => {
+  const { run } = fixture(t)
+  for (const title of ['Pending', 'Scheduled', 'Finished']) assert.equal(run('add', title).status, 0)
+  assert.equal(run('schedule', '2', '2028-03-01').status, 0)
+  assert.equal(run('done', '3').status, 0)
+  assert.deepEqual(JSON.parse(run('unscheduled').stdout), { id: 1, title: 'Pending', done: false })
+  assert.equal(run('unschedule', '2').status, 0)
+  assert.deepEqual(run('unscheduled').stdout.trim().split('\n').map(line => JSON.parse(line).id), [1, 2])
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
