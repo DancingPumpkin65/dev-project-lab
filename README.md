@@ -42,4 +42,6 @@ Send `POST /api/v1/items` with JSON `id` and `name` to create an item and receiv
 
 Use `GET /api/v1/inventory/export` to download all current items as an `inventory.json` array. Export reads one snapshot and ignores pagination. Post its JSON array to `/api/v1/inventory/preview` to validate it and see whether the destination inventory is empty. Preview leaves the inventory unchanged. Post the same array to `/api/v1/inventory/restore` to restore it into an empty inventory. The empty check and insert run together. Retrying the same snapshot in the same order returns success. A different snapshot sent to a nonempty inventory returns HTTP 409. Both endpoints use the API's default JSON body limit of 100 KB. Versioned routes return JSON errors for malformed bodies (HTTP 400), oversized bodies (HTTP 413), and unsupported body encodings (HTTP 415).
 
+Use `GET /api/v1/inventory/readiness` to check whether the configured inventory can be read. It reports HTTP 503 when storage is unavailable.
+
 Run `node --test test/api.test.cjs` to check both API entry points.

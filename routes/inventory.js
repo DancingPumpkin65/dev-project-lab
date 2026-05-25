@@ -18,6 +18,15 @@ function inspectSnapshot(entries) {
     return { items };
 }
 
+router.get('/readiness', (req, res) => {
+    try {
+        itemModel.getAllItems();
+        return res.json({ ready: true });
+    } catch {
+        return res.status(503).json({ ready: false });
+    }
+});
+
 router.get('/export', (req, res) => {
     res.attachment('inventory.json').json(itemModel.getAllItems());
 });

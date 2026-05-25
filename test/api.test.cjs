@@ -58,6 +58,7 @@ for (const entry of ['app.js', 'index.js']) {
         }
 
         assert.equal((await request('/')).body.length, 2);
+        assert.deepEqual(await request('/api/v1/inventory/readiness'), { ready: true });
         assert.deepEqual(await request('/api/v1/items?limit=1&offset=1'), {
             items: [{ id: 2, name: 'Item 2' }], total: 2, limit: 1, offset: 1
         });
