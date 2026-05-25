@@ -270,6 +270,25 @@ test('changes-only reports suppress matches without changing outcomes or counts'
   assert.equal(run('verify-manifest', root, sumFile, '--changes-only', '--changes-only').status, 2)
 })
 
+test('fail-fast stops after the first failed file and counts unchecked entries', t => {
+  const file = fixture(t)
+  const root = dirname(file)
+  const sumFile = join(root, 'sum.json')
+  writeFileSync(file, 'abc')
+  writeFileSync(sumFile, JSON.stringify({ version: 1, algorithm: 'sha256', files: [
+    { path: 'sample file.bin', sha256: abcSHA256 },
+    { path: 'first missing', sha256: abcSHA256 },
+    { path: 'second missing', sha256: abcSHA256 }
+  ] }))
+  const failed = run('verify-manifest', root, sumFile, '--fail-fast', '--summary', '--changes-only')
+  assert.equal(failed.status, 1)
+  const report = JSON.parse(failed.stdout)
+  assert.equal(report.unchecked, 1)
+  assert.equal(report.summary.matched, 1)
+  assert.equal(report.summary.missing, 1)
+  assert.deepEqual(report.files.map(entry => entry.path), ['first missing'])
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

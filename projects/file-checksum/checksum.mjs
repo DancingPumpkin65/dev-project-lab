@@ -120,12 +120,14 @@ export async function verifyManifest(directory, manifest, exact = false, options
     } catch (error) {
       results.push({ path, status: 'unreadable', error: error.code ?? error.message })
     }
+    if (options.failFast && results.at(-1).status !== 'match') break
   }
   return {
     ok: !unexpected?.length && results.every(result => result.status === 'match'),
     files: options.changesOnly ? results.filter(result => result.status !== 'match') : results,
     ...(exact && { unexpected }),
-    ...(options.summary && { summary: verificationCounts(results, unexpected) })
+    ...(options.summary && { summary: verificationCounts(results, unexpected) }),
+    ...(options.failFast && { unchecked: files.length - results.length })
   }
 }
 
@@ -214,13 +216,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       })
       console.log(JSON.stringify(await snapshot(file, exclusions), null, 2))
     } else if (['verify-manifest', 'verify-tree', 'verify-list'].includes(command) && file && expected &&
-        extra.every(option => ['--summary', '--changes-only'].includes(option)) &&
+        extra.every(option => ['--summary', '--changes-only', '--fail-fast'].includes(option)) &&
         new Set(extra).size === extra.length) {
       const contents = await readFile(expected, 'utf8')
       const manifest = command === 'verify-list' ? parseChecksumList(contents) : JSON.parse(contents)
       const report = await verifyManifest(file, manifest, command === 'verify-tree', {
         summary: extra.includes('--summary'),
-        changesOnly: extra.includes('--changes-only')
+        changesOnly: extra.includes('--changes-only'),
+        failFast: extra.includes('--fail-fast')
       })
       console.log(JSON.stringify(report, null, 2))
       if (!report.ok) process.exitCode = 1
