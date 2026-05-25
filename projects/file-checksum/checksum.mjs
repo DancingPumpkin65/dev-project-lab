@@ -101,7 +101,7 @@ export function parseChecksumList(text) {
   return { ...manifest, files: validateManifest(manifest) }
 }
 
-export async function verifyManifest(directory, manifest, exact = false) {
+export async function verifyManifest(directory, manifest, exact = false, options = {}) {
   const files = validateManifest(manifest)
   const exclusions = manifest.exclude === undefined ? [] : manifest.exclude
   if (exact && !Array.isArray(exclusions)) throw new Error('Manifest exclusions must be an array of relative paths')
@@ -124,8 +124,20 @@ export async function verifyManifest(directory, manifest, exact = false) {
   return {
     ok: !unexpected?.length && results.every(result => result.status === 'match'),
     files: results,
-    ...(exact && { unexpected })
+    ...(exact && { unexpected }),
+    ...(options.summary && { summary: verificationCounts(results, unexpected) })
   }
+}
+
+function verificationCounts(results, unexpected) {
+  const counts = { matched: 0, mismatched: 0, missing: 0, unreadable: 0, unexpected: unexpected?.length ?? 0 }
+  for (const result of results) {
+    if (result.status === 'match') counts.matched++
+    else if (result.status === 'mismatch') counts.mismatched++
+    else if (result.error === 'ENOENT') counts.missing++
+    else counts.unreadable++
+  }
+  return counts
 }
 
 export function manifestStats(manifest) {
@@ -201,10 +213,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         return option.slice('--exclude='.length)
       })
       console.log(JSON.stringify(await snapshot(file, exclusions), null, 2))
-    } else if (['verify-manifest', 'verify-tree', 'verify-list'].includes(command) && file && expected && !extra.length) {
+    } else if (['verify-manifest', 'verify-tree', 'verify-list'].includes(command) && file && expected &&
+        (!extra.length || (extra.length === 1 && extra[0] === '--summary'))) {
       const contents = await readFile(expected, 'utf8')
       const manifest = command === 'verify-list' ? parseChecksumList(contents) : JSON.parse(contents)
-      const report = await verifyManifest(file, manifest, command === 'verify-tree')
+      const report = await verifyManifest(file, manifest, command === 'verify-tree', {
+        summary: extra.includes('--summary')
+      })
       console.log(JSON.stringify(report, null, 2))
       if (!report.ok) process.exitCode = 1
     } else if (command === 'export-list' && file && expected === undefined) {

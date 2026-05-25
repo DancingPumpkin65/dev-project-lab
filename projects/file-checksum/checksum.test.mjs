@@ -236,6 +236,21 @@ test('summarizes unique contents and groups extensions case-insensitively', t =>
   })
 })
 
+test('verification summary counts mismatches, missing files, and unexpected paths separately', t => {
+  const manifest = fixture(t)
+  const root = join(dirname(manifest), 'root')
+  mkdirSync(root)
+  writeFileSync(join(root, 'present'), 'changed')
+  writeFileSync(join(root, 'unexpected'), 'added')
+  writeFileSync(manifest, JSON.stringify({ version: 1, algorithm: 'sha256', files: [
+    { path: 'present', sha256: abcSHA256 }, { path: 'missing', sha256: abcSHA256 }
+  ] }))
+  const result = run('verify-tree', root, manifest, '--summary')
+  assert.equal(result.status, 1)
+  assert.deepEqual(JSON.parse(result.stdout).summary,
+    { matched: 0, mismatched: 1, missing: 1, unreadable: 0, unexpected: 1 })
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')
