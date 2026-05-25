@@ -12,19 +12,24 @@ test('inventory modifications survive reopening the SQLite file', t => {
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const file = join(dir, 'items.sqlite');
     const model = join(__dirname, '..', 'models', 'itemModel.js');
-    const run = source => require('node:child_process').execFileSync(process.execPath,
+    const run = (source, seed = 'demo', database = file) => require('node:child_process').execFileSync(process.execPath,
         ['-e', `const model = require(${JSON.stringify(model)}); ${source}`],
-        { env: { ...process.env, ITEM_DB: file }, encoding: 'utf8' });
+        { env: { ...process.env, ITEM_DB: database, ITEM_SEED: seed }, encoding: 'utf8' });
     run("model.addItem(7, 'Pencils'); model.renameItem(7, 'Pens'); model.deleteItem(1)");
     assert.deepEqual(JSON.parse(run('console.log(JSON.stringify(model.getAllItems()))')),
         [{ id: 2, name: 'Item 2' }, { id: 7, name: 'Pens' }]);
     assert.equal(run("console.log(model.addItem('7', 'Duplicate'))").trim(), 'undefined');
+    const empty = join(dir, 'empty.sqlite');
+    const list = 'console.log(JSON.stringify(model.getAllItems()))';
+    assert.deepEqual(JSON.parse(run(list, 'empty', empty)), []);
+    assert.deepEqual(JSON.parse(run(list, 'demo', empty)), []);
+    assert.equal(JSON.parse(run(list, 'empty')).length, 2);
 });
 
 for (const entry of ['app.js', 'index.js']) {
     test(`${entry} serves the item API`, { timeout: 10000 }, async t => {
         const server = spawn(process.execPath, [join(__dirname, '..', entry)], {
-            env: { ...process.env, PORT: '0', ITEM_DB: '' },
+            env: { ...process.env, PORT: '0', ITEM_DB: '', ITEM_SEED: 'demo' },
             stdio: ['ignore', 'pipe', 'inherit']
         });
         const closed = once(server, 'close');

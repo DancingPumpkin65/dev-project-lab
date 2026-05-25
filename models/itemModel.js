@@ -1,6 +1,8 @@
 const { createStore } = require('./itemStore');
 
-const store = createStore([
+const seedMode = process.env.ITEM_SEED ?? 'demo';
+if (seedMode !== 'demo' && seedMode !== 'empty') throw new Error('ITEM_SEED must be demo or empty');
+const store = createStore(seedMode === 'empty' ? [] : [
     { id: 1, name: 'Item 1' },
     { id: 2, name: 'Item 2' }
 ], process.env.ITEM_DB);
