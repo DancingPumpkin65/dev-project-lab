@@ -8,6 +8,17 @@ app.use('/', itemRoutes);
 app.use('/api/v1/items', require('./routes/v1Items'));
 app.use('/api/v1/inventory', inventoryRoutes);
 
+app.use('/api/v1', (error, req, res, next) => {
+    const messages = {
+        'entity.parse.failed': 'Malformed JSON body',
+        'entity.too.large': 'JSON body exceeds the size limit',
+        'encoding.unsupported': 'Unsupported body encoding',
+        'charset.unsupported': 'Unsupported body character set'
+    };
+    if (res.headersSent || !Object.hasOwn(messages, error.type)) return next(error);
+    return res.status(error.status).json({ error: messages[error.type] });
+});
+
 function start() {
     const server = app.listen(process.env.PORT ?? 3000, () => {
         console.log(`App listening on port ${server.address().port}`);

@@ -109,6 +109,17 @@ for (const entry of ['app.js', 'index.js']) {
             { id: 1, name: 'Item 1' }, { id: 2, name: 'Item 2' }, seed, { id: 9, name: 'Clips' }
         ]);
         const preview = '/api/v1/inventory/preview';
+        for (const [body, status, message] of [
+            ['{', 400, 'Malformed JSON body'],
+            [JSON.stringify('x'.repeat(110000)), 413, 'JSON body exceeds the size limit']
+        ]) {
+            const response = await fetch(`http://127.0.0.1:${port}${preview}`, {
+                method: 'POST', body, headers: { 'content-type': 'application/json' },
+                signal: AbortSignal.timeout(3000)
+            });
+            assert.equal(response.status, status);
+            assert.deepEqual(await response.json(), { error: message });
+        }
         assert.deepEqual(await request(preview, 'POST', [{ id: 'prefix with spaces', name: ' Legacy ' }]),
             { items: 1, existing: 4, canRestore: false });
         assert.equal((await request(preview, 'POST', [seed, { ...seed, id: '8' }], 400)).item, 2);
