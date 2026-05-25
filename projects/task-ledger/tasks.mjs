@@ -104,6 +104,7 @@ try {
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
     unscheduled: args.length === 0,
+    'due-stats': args.length === 1 && isDate(args[0]),
     export: args.length === 0,
     check: args.length === 0,
     backup: args.length === 1 && Boolean(args[0]),
@@ -115,7 +116,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | unscheduled | schedule ID DATE | agenda DATE | agenda-between START END | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | agenda DATE | agenda-between START END | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -244,6 +245,17 @@ try {
       if (!database.prepare('SELECT id FROM tasks WHERE id = ?').get(id)) throw new Error('Task not found')
       database.prepare('DELETE FROM task_due WHERE task_id = ?').run(id)
       console.log(id)
+      break
+    }
+    case 'due-stats': {
+      const counts = database.prepare(`
+        SELECT count(*) FILTER (WHERE date < :day) AS overdue,
+          count(*) FILTER (WHERE date = :day) AS due,
+          count(*) FILTER (WHERE date > :day) AS upcoming,
+          count(*) FILTER (WHERE date IS NULL) AS unscheduled
+        FROM tasks LEFT JOIN task_due ON id = task_id WHERE done = 0
+      `).get({ day: args[0] })
+      console.log(JSON.stringify(counts))
       break
     }
     case 'stats': {

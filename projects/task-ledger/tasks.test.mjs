@@ -120,6 +120,10 @@ test('agenda includes overdue and same-day pending tasks in due-date order', t =
   assert.deepEqual(bounded.stdout.trim().split('\n').map(line => JSON.parse(line).id), [2, 1])
   assert.equal(run('agenda-between', '2028-03-02', '2028-03-01').status, 1)
   assert.equal(run('agenda-between', '2028-02-30', '2028-03-02').status, 1)
+  const counts = run('due-stats', '2028-03-01')
+  assert.equal(counts.status, 0)
+  assert.deepEqual(JSON.parse(counts.stdout), { overdue: 1, due: 1, upcoming: 1, unscheduled: 1 })
+  assert.equal(run('due-stats', '2028-02-30').status, 1)
 })
 
 test('unschedule is idempotent and keeps the pending task', t => {
@@ -253,6 +257,12 @@ test('lists only pending tasks without due dates', t => {
   assert.deepEqual(JSON.parse(run('unscheduled').stdout), { id: 1, title: 'Pending', done: false })
   assert.equal(run('unschedule', '2').status, 0)
   assert.deepEqual(run('unscheduled').stdout.trim().split('\n').map(line => JSON.parse(line).id), [1, 2])
+})
+
+test('due-stats reports zeroes in an empty ledger', t => {
+  const { run } = fixture(t)
+  assert.deepEqual(JSON.parse(run('due-stats', '2028-02-29').stdout),
+    { overdue: 0, due: 0, upcoming: 0, unscheduled: 0 })
 })
 
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
