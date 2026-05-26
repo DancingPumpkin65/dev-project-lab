@@ -66,12 +66,28 @@ function backup(database, path) {
   }
 }
 
+function setBatchStatus(database, ids, done) {
+  const update = database.prepare('UPDATE tasks SET done = ? WHERE id = ?')
+  database.exec('BEGIN IMMEDIATE')
+  try {
+    for (const id of ids) {
+      if (!update.run(done, id).changes) throw new Error(`Task ${id} not found`)
+    }
+    database.exec('COMMIT')
+  } catch (error) {
+    database.exec('ROLLBACK')
+    throw error
+  }
+}
+
 const [file, command, ...args] = process.argv.slice(2)
 let database
 try {
   const value = args.join(' ').trim()
   const id = Number(args[0])
-  const validId = /^[1-9][0-9]*$/.test(args[0] ?? '') && Number.isSafeInteger(id)
+  const isId = value => /^[1-9][0-9]*$/.test(value ?? '') && Number.isSafeInteger(Number(value))
+  const validId = isId(args[0])
+  const validIds = args.length > 0 && args.every(isId)
   const newTitle = args.slice(1).join(' ').trim()
   const days = Number(args[1])
   const validDays = /^[1-9][0-9]*$/.test(args[1] ?? '') && Number.isSafeInteger(days) && days <= 3660
@@ -82,6 +98,8 @@ try {
     list: args.length === 0 || Number.isInteger(listFilter),
     done: validId && args.length === 1,
     reopen: validId && args.length === 1,
+    'done-many': validIds,
+    'reopen-many': validIds,
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
     export: args.length === 0,
@@ -94,7 +112,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -218,6 +236,13 @@ try {
       const result = database.prepare('UPDATE tasks SET title = ? WHERE id = ?').run(newTitle, id)
       if (!result.changes) throw new Error('Task not found')
       console.log(id)
+      break
+    }
+    case 'done-many':
+    case 'reopen-many': {
+      const ids = [...new Set(args.map(Number))]
+      setBatchStatus(database, ids, Number(command === 'done-many'))
+      console.log(JSON.stringify(ids))
       break
     }
     case 'done':

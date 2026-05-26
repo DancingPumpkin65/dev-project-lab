@@ -214,6 +214,19 @@ test('find matches normalized title fragments literally and includes finished ta
   assert.equal(run('find', ' ').status, 1)
 })
 
+test('applies completion batches atomically and deduplicates IDs in input order', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'First').status, 0)
+  assert.equal(run('add', 'Second').status, 0)
+  assert.match(run('done-many', '1', '4').stderr, /Task 4 not found/)
+  assert.equal(run('list', 'done').stdout, '')
+  assert.equal(run('done-many', '1', 'invalid').status, 1)
+  assert.deepEqual(JSON.parse(run('done-many', '2', '1', '2').stdout), [2, 1])
+  assert.deepEqual(JSON.parse(run('done-many', '2', '1').stdout), [2, 1])
+  assert.deepEqual(JSON.parse(run('reopen-many', '2').stdout), [2])
+  assert.equal(JSON.parse(run('list', 'done').stdout).id, 1)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
