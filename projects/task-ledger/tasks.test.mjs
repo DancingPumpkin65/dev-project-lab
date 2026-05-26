@@ -201,6 +201,19 @@ test('creates a SQLite backup without overwriting the source or an existing targ
   db.close()
 })
 
+test('find matches normalized title fragments literally and includes finished tasks', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'Café plan 100%').status, 0)
+  assert.equal(run('add', 'Cafe plan').status, 0)
+  assert.equal(run('done', '1').status, 0)
+  const match = run('find', 'CAFE\u0301')
+  assert.equal(match.status, 0)
+  assert.deepEqual(JSON.parse(match.stdout), { id: 1, title: 'Café plan 100%', done: true })
+  assert.equal(JSON.parse(run('find', '%').stdout).id, 1)
+  assert.equal(run('find', '-missing').stdout, '')
+  assert.equal(run('find', ' ').status, 1)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)

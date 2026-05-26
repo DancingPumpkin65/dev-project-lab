@@ -78,6 +78,7 @@ try {
   const listFilter = args.length === 1 ? { open: 0, done: 1 }[value] : undefined
   const valid = {
     add: Boolean(value),
+    find: Boolean(value),
     list: args.length === 0 || Number.isInteger(listFilter),
     done: validId && args.length === 1,
     reopen: validId && args.length === 1,
@@ -93,7 +94,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -125,6 +126,18 @@ try {
       )
       const filter = listFilter ?? null
       printTasks(tasks.iterate(filter, filter))
+      break
+    }
+    case 'find': {
+      const term = value.normalize('NFC').toLowerCase()
+      const rows = database.prepare(`
+        SELECT id, title, done, date AS due FROM tasks LEFT JOIN task_due ON id = task_id ORDER BY id
+      `).iterate()
+      printTasks((function* () {
+        for (const task of rows) {
+          if (task.title.normalize('NFC').toLowerCase().includes(term)) yield task
+        }
+      })())
       break
     }
     case 'backup': {
