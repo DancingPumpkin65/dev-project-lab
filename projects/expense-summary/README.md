@@ -17,6 +17,8 @@ Use `--category NAME` to include only an exact category name. Repeat the option 
 
 Use `--budget AMOUNT` to compare the filtered total against a nonnegative amount with two decimal places. The report includes the limit, remaining balance, and whether expenses exceeded the limit.
 
+Use `--output-format csv` to emit the report as rows with section, label, amount, currency, and exceeded columns. Category labels that may be interpreted as formulas are prefixed with an apostrophe. Import the amount column as text if your spreadsheet must preserve precision for very large values.
+
 Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
 
 Inspired by [Ledger](https://github.com/ledger/ledger)'s reporting from local text files. The report, input format, implementation and tests are original.

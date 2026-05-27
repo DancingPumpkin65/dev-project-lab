@@ -147,6 +147,31 @@ test('imports CSV with reordered columns, escaped quotes, and quoted newlines', 
   }
 })
 
+test('exports CSV report sections with exact text amounts and neutralized category formulas', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const input = JSON.stringify([
+    { category: '=TEST(1)', amount: '1.00', date: '2026-01-01', currency: 'MAD' },
+    { category: 'A, "quoted"', amount: '-0.25', date: '2026-01-02', currency: 'MAD' }
+  ])
+  const report = spawnSync(process.execPath, [cli, '-', '--output-format', 'csv', '--monthly',
+    '--breakdown', '--budget', '0.74'], { encoding: 'utf8', input })
+  assert.equal(report.status, 0, report.stderr)
+  assert.deepEqual(report.stdout.trimEnd().split('\r\n'), [
+    'section,label,amount,currency,exceeded',
+    'total,Net,0.75,MAD,',
+    "category,'=TEST(1),1.00,MAD,",
+    'category,"A, ""quoted""",-0.25,MAD,',
+    'month,2026-01,0.75,MAD,',
+    'breakdown,Charges,1.00,MAD,',
+    'breakdown,Refunds,0.25,MAD,',
+    'budget,Limit,0.74,MAD,',
+    'budget,Remaining,-0.01,MAD,true'
+  ])
+  assert.equal(spawnSync(process.execPath, [cli, '-', '--output-format', 'xml'], {
+    encoding: 'utf8', input
+  }).status, 1)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))

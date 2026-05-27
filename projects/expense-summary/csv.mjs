@@ -1,3 +1,33 @@
+function csvCell(value) {
+  const text = String(value)
+  return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
+}
+
+function spreadsheetLabel(name) {
+  return /^(?:[\s\uFEFF]*[=+@\-＝＋－＠]|[\t\r\n])/.test(name) ? "'" + name : name
+}
+
+export function formatExpenseReport(report) {
+  const rows = [['section', 'label', 'amount', 'currency', 'exceeded']]
+  const currency = report.currency ?? ''
+  rows.push(['total', 'Net', report.total, currency, ''])
+  for (const { category, total } of report.categories) {
+    rows.push(['category', spreadsheetLabel(category), total, currency, ''])
+  }
+  for (const { month, total } of report.months ?? []) {
+    rows.push(['month', month, total, currency, ''])
+  }
+  if (report.breakdown) {
+    rows.push(['breakdown', 'Charges', report.breakdown.charges, currency, ''])
+    rows.push(['breakdown', 'Refunds', report.breakdown.refunds, currency, ''])
+  }
+  if (report.budget) {
+    rows.push(['budget', 'Limit', report.budget.limit, currency, ''])
+    rows.push(['budget', 'Remaining', report.budget.remaining, currency, report.budget.exceeded])
+  }
+  return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
+}
+
 export function parseExpenseCsv(source) {
   const rows = []
   let row = []

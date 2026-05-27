@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { parseExpenseCsv } from './csv.mjs'
+import { formatExpenseReport, parseExpenseCsv } from './csv.mjs'
 
 async function readExpenses(file, format) {
   if (!['json', 'jsonl', 'csv'].includes(format)) throw new Error('Input format must be json, jsonl or csv')
@@ -128,13 +128,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         monthly: { type: 'boolean' },
         budget: { type: 'string' },
         'input-format': { type: 'string' },
-        breakdown: { type: 'boolean' }
+        breakdown: { type: 'boolean' },
+        'output-format': { type: 'string' }
       },
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl|csv] [--breakdown] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
     }
+    const output = values['output-format'] ?? 'json'
+    if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')
     const expenses = []
     for (const file of positionals) {
       try {
@@ -145,7 +148,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         throw new Error(`${file === '-' ? 'Standard input' : file}: ${error.message}`, { cause: error })
       }
     }
-    console.log(JSON.stringify(summarize(expenses, values), null, 2))
+    const report = summarize(expenses, values)
+    if (output === 'csv') process.stdout.write(formatExpenseReport(report))
+    else console.log(JSON.stringify(report, null, 2))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
