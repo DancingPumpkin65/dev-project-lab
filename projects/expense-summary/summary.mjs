@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { parseExpenseCsv } from './csv.mjs'
 
 async function readExpenses(file, format) {
-  if (!['json', 'jsonl'].includes(format)) throw new Error('Input format must be json or jsonl')
+  if (!['json', 'jsonl', 'csv'].includes(format)) throw new Error('Input format must be json, jsonl or csv')
   let source
   if (file === '-') {
     process.stdin.setEncoding('utf8')
@@ -14,6 +15,7 @@ async function readExpenses(file, format) {
   }
   source = source.replace(/^\uFEFF/, '')
   if (format === 'json') return JSON.parse(source)
+  if (format === 'csv') return parseExpenseCsv(source)
   const expenses = []
   for (const [index, line] of source.split(/\r?\n/).entries()) {
     if (!line.trim()) continue
@@ -131,7 +133,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl] [--breakdown] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl|csv] [--breakdown] (FILE | -)...')
     }
     const expenses = []
     for (const file of positionals) {

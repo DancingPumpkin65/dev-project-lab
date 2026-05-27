@@ -130,6 +130,23 @@ test('separates exact charges and refunds after applying filters', () => {
   assert.deepEqual(summarize([], { breakdown: true }).breakdown, { charges: '0.00', refunds: '0.00' })
 })
 
+test('imports CSV with reordered columns, escaped quotes, and quoted newlines', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const run = input => spawnSync(process.execPath, [cli, '-', '--input-format', 'csv'], { encoding: 'utf8', input })
+  const result = run('\uFEFFamount,category,currency\r\n0.10,"Food, ""special""",MAD\r\n0.20,"Multi\nline",MAD\r\n')
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout), {
+    total: '0.30', currency: 'MAD',
+    categories: [{ category: 'Food, "special"', total: '0.10' }, { category: 'Multi\nline', total: '0.20' }]
+  })
+  for (const input of ['category,amount\nFood', 'category,amount\n"Food,0.10', 'category,amount\n"Food"x,0.10',
+    'category,category,amount\nFood,Food,1.00', 'category,amount\nFood,1.001']) {
+    const failure = run(input)
+    assert.equal(failure.status, 1, input)
+    assert.equal(failure.stdout, '')
+  }
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
