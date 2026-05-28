@@ -88,6 +88,8 @@ test('loads a reusable contract and rejects conflicting CLI type rules', t => {
   assert.match(run('{}').stderr, /missing required field/)
   assert.match(run('{"city":4}').stderr, /expected string/)
   assert.match(run('{"city":4}', '--type', 'city=number').stderr, /Conflicting type rules/)
+  writeFileSync(file, '{"version":1,"ranges":{"score":{"min":3,"max":1}}}')
+  assert.match(run('{}').stderr, /Invalid numeric bounds/)
   writeFileSync(file, '{"version":1,"types":{"city":"invalid"}}')
   assert.match(run('{}').stderr, /Contract types/)
 })
@@ -119,6 +121,16 @@ test('collects bounded diagnostics and excludes rejected records from statistics
   assert.equal(bounded.rejected, 110)
   assert.equal(bounded.errors.length, 100)
   assert.equal(bounded.truncated, true)
+})
+
+test('applies inclusive range bounds without numeric coercion', async () => {
+  const options = { closed: true, ranges: { temperature: { min: -10, max: 35 }, elevation: { min: 0 } } }
+  const report = await inspect(['{"temperature":-10}', '{"temperature":35,"elevation":1}', '{}'], options)
+  assert.equal(report.records, 3)
+  for (const row of ['{"temperature":"12"}', '{"temperature":null}', '{"temperature":36}',
+    '{"temperature":1e309}', '{"elevation":-1}']) {
+    await assert.rejects(inspect([row], options), /outside its numeric range/)
+  }
 })
 
 test('CLI reads CRLF files and fails without emitting partial results', t => {

@@ -42,13 +42,30 @@ async function loadContract(file) {
         options.some(value => typeof value === 'number' && !Number.isFinite(value))))) {
     throw new Error('Contract enums must map fields to nonempty arrays of scalar values')
   }
+  if (contract.ranges !== undefined) {
+    const ranges = contract.ranges
+    if (!ranges || typeof ranges !== 'object' || Array.isArray(ranges)) {
+      throw new Error('Contract ranges must map fields to bounds')
+    }
+    for (const [field, bounds] of Object.entries(ranges)) {
+      if (!bounds || typeof bounds !== 'object' || Array.isArray(bounds) ||
+          !Object.keys(bounds).length || Object.entries(bounds).some(([key, value]) =>
+            !['min', 'max'].includes(key) || !Number.isFinite(value)) ||
+          (bounds.min !== undefined && bounds.max !== undefined && bounds.min > bounds.max)) {
+        throw new Error(`Invalid numeric bounds for ${JSON.stringify(field)}`)
+      }
+    }
+  }
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, collectErrors = false } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false } = {}) {
   const requiredFields = new Set(required)
   const choices = new Map(Object.entries(enums).map(([field, values]) => [field, new Set(values)]))
-  const allowedFields = closed ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys()]) : null
+  const boundsByField = new Map(Object.entries(ranges))
+  const allowedFields = closed
+    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys()])
+    : null
   let records = 0
   let rejected = 0
   let lineNumber = 0
@@ -99,6 +116,13 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
       }
       if (choices.has(name) && !choices.get(name).has(value)) {
         reject(`field ${JSON.stringify(name)} has a disallowed value`)
+        continue recordsLoop
+      }
+      const bounds = boundsByField.get(name)
+      if (bounds && (!Number.isFinite(value) ||
+          (bounds.min !== undefined && value < bounds.min) ||
+          (bounds.max !== undefined && value > bounds.max))) {
+        reject(`field ${JSON.stringify(name)} is outside its numeric range`)
         continue recordsLoop
       }
       attributes.push([name, type])
@@ -156,7 +180,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const report = await inspect(lines, {
         required, selected: values.field, expectedTypes, closed: contract.closed,
-        enums: contract.enums, collectErrors: values['collect-errors']
+        enums: contract.enums, ranges: contract.ranges, collectErrors: values['collect-errors']
       })
       console.log(JSON.stringify(report, null, 2))
       if (report.rejected) process.exitCode = 1

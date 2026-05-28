@@ -17,4 +17,6 @@ Use `--contract RULES.json` to reuse rules across pipelines. For example, `{"ver
 
 Use `--collect-errors` to scan the full input, report up to 100 rejected lines, and summarize valid records only. The report counts all rejected records and flags truncated diagnostics. The command exits with status 1 if it rejects any record.
 
+Use `"ranges":{"score":{"min":0,"max":100}}` to require finite numbers within inclusive bounds whenever the field is present. Either bound may be omitted. Combine a range with `required` if the field must always appear.
+
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.
