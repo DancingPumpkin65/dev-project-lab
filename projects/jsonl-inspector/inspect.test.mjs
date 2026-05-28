@@ -133,6 +133,24 @@ test('applies inclusive range bounds without numeric coercion', async () => {
   }
 })
 
+test('reports finite numeric extrema without including invalid or rejected numbers', () => {
+  const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+  const input = [
+    '{"x":-1,"y":1}', '{"x":2,"y":1}', '{"x":"9","y":1}',
+    '{"x":1e309,"y":1}', '{"x":999}', '{"x":null,"y":1}'
+  ].join('\n')
+  const result = spawnSync(process.execPath,
+    [cli, '-', '--numeric-stats', '--collect-errors', '--require', 'y', '--field', 'x'],
+    { encoding: 'utf8', input })
+  assert.equal(result.status, 1)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.rejected, 1)
+  assert.deepEqual(report.fields, [{ name: 'x', present: 5, missing: 0,
+    types: { number: 3, string: 1, null: 1 },
+    numeric: { count: 2, min: -1, max: 2, nonFinite: 1 }
+  }])
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

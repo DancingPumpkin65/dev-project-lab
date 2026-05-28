@@ -19,4 +19,6 @@ Use `--collect-errors` to scan the full input, report up to 100 rejected lines, 
 
 Use `"ranges":{"score":{"min":0,"max":100}}` to require finite numbers within inclusive bounds whenever the field is present. Either bound may be omitted. Combine a range with `required` if the field must always appear.
 
+Use `--numeric-stats` to add the count, minimum, and maximum of finite numbers for each reported field with numeric values. Numbers beyond JavaScript's finite range are counted separately. Rejected rows and non-numeric values are excluded from the extrema.
+
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.

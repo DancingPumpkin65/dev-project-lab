@@ -59,7 +59,7 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false } = {}) {
   const requiredFields = new Set(required)
   const choices = new Map(Object.entries(enums).map(([field, values]) => [field, new Set(values)]))
   const boundsByField = new Map(Object.entries(ranges))
@@ -125,10 +125,10 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
         reject(`field ${JSON.stringify(name)} is outside its numeric range`)
         continue recordsLoop
       }
-      attributes.push([name, type])
+      attributes.push([name, type, value])
     }
     records++
-    for (const [name, type] of attributes) {
+    for (const [name, type, value] of attributes) {
       if (!fields.has(name)) {
         if (selected) continue
         fields.set(name, { present: 0, types: {} })
@@ -136,6 +136,16 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
       const field = fields.get(name)
       field.present++
       field.types[type] = (field.types[type] ?? 0) + 1
+      if (numericStats && type === 'number') {
+        const numeric = field.numeric ??= { count: 0, min: null, max: null, nonFinite: 0 }
+        if (Number.isFinite(value)) {
+          numeric.min = numeric.count ? Math.min(numeric.min, value) : value
+          numeric.max = numeric.count ? Math.max(numeric.max, value) : value
+          numeric.count++
+        } else {
+          numeric.nonFinite++
+        }
+      }
     }
   }
 
@@ -143,8 +153,8 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
     records,
     ...(collectErrors && { rejected, errors, truncated: rejected > errors.length }),
     fields: [...fields.keys()].sort().map(name => {
-      const { present, types } = fields.get(name)
-      return { name, present, missing: records - present, types }
+      const { present, types, numeric } = fields.get(name)
+      return { name, present, missing: records - present, types, ...(numeric && { numeric }) }
     })
   }
 }
@@ -157,12 +167,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         field: { type: 'string', multiple: true },
         type: { type: 'string', multiple: true },
         contract: { type: 'string' },
-        'collect-errors': { type: 'boolean' }
+        'collect-errors': { type: 'boolean' },
+        'numeric-stats': { type: 'boolean' }
       },
       allowPositionals: true
     })
     if (positionals.length !== 1) {
-      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] [--collect-errors] (FILE | -)')
+      throw new Error('Usage: node inspect.mjs [--require FIELD] [--field FIELD] [--type FIELD=TYPE] [--contract RULES.json] [--collect-errors] [--numeric-stats] (FILE | -)')
     }
     const contract = await loadContract(values.contract)
     const expectedTypes = new Map(Object.entries(contract.types ?? {}))
@@ -180,7 +191,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const report = await inspect(lines, {
         required, selected: values.field, expectedTypes, closed: contract.closed,
-        enums: contract.enums, ranges: contract.ranges, collectErrors: values['collect-errors']
+        enums: contract.enums, ranges: contract.ranges, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
       })
       console.log(JSON.stringify(report, null, 2))
       if (report.rejected) process.exitCode = 1
