@@ -14,7 +14,7 @@ Exit status indicates success (0), mismatch (1), or invalid arguments or an unre
 
 Run `node projects/file-checksum/checksum.mjs manifest ROOT FILE...` to print a versioned SHA-256 manifest as JSON. Supply file paths relative to `ROOT` using forward slashes. The manifest lists unique paths in sorted order. Redirect the output to save it for later use.
 
-Use `node projects/file-checksum/checksum.mjs snapshot ROOT` to include every regular file below a directory, including hidden files. A snapshot skips symbolic links and other special files. Save the output outside the directory being scanned.
+Use `node projects/file-checksum/checksum.mjs snapshot ROOT` to include every regular file below a directory, including hidden files. A snapshot skips symbolic links and other special files. Append `--exclude=PATH` to omit an exact root-relative file or an entire directory subtree. Repeat the option for multiple exclusions. The snapshot records the exclusion paths. Save the output outside the directory being scanned.
 
 Run `node projects/file-checksum/checksum.mjs verify-manifest ROOT MANIFEST.json` to check each listed file. The JSON report identifies matching, changed, and unreadable files. Exit status is 1 if any file changed or couldn't be read, and 2 if the manifest is invalid or the root cannot be resolved.
 

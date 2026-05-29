@@ -42,19 +42,26 @@ export async function createManifest(directory, names) {
   return { version: 1, algorithm: 'sha256', files }
 }
 
-export async function snapshot(directory) {
-  const root = await realpath(directory)
+async function discoverFiles(root, excluded) {
   const files = []
   const pending = ['']
   while (pending.length) {
     const folder = pending.pop()
     for (const entry of await readdir(resolve(root, folder), { withFileTypes: true })) {
       const path = folder ? folder + '/' + entry.name : entry.name
+      if (excluded.has(path)) continue
       if (entry.isDirectory()) pending.push(manifestPath(path))
       if (entry.isFile()) files.push(manifestPath(path))
     }
   }
-  return createManifest(root, files)
+  return files
+}
+
+export async function snapshot(directory, exclude = []) {
+  const root = await realpath(directory)
+  const excluded = new Set(exclude.map(manifestPath))
+  const manifest = await createManifest(root, await discoverFiles(root, excluded))
+  return excluded.size ? { ...manifest, exclude: [...excluded].sort() } : manifest
 }
 
 function isDigest(value) {
@@ -139,8 +146,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [command, file, expected, ...extra] = process.argv.slice(2)
     if (command === 'manifest' && file && expected !== undefined) {
       console.log(JSON.stringify(await createManifest(file, [expected, ...extra]), null, 2))
-    } else if (command === 'snapshot' && file && expected === undefined) {
-      console.log(JSON.stringify(await snapshot(file), null, 2))
+    } else if (command === 'snapshot' && file) {
+      const exclusions = (expected === undefined ? [] : [expected, ...extra]).map(option => {
+        if (!option.startsWith('--exclude=')) throw new Error('Use --exclude=PATH to omit a file or directory')
+        return option.slice('--exclude='.length)
+      })
+      console.log(JSON.stringify(await snapshot(file, exclusions), null, 2))
     } else if (command === 'verify-manifest' && file && expected && !extra.length) {
       const manifest = JSON.parse(await readFile(expected, 'utf8'))
       const report = await verifyManifest(file, manifest)
@@ -175,7 +186,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {

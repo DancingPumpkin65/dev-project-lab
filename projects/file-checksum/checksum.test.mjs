@@ -151,6 +151,23 @@ test('finds duplicate content in a saved manifest without reopening files', t =>
   assert.deepEqual(JSON.parse(result.stdout), { groups: [{ sha256: abcSHA256, files: ['a', 'z'] }] })
 })
 
+test('snapshot exclusions are root-relative, prune subtrees, and preserve near matches', t => {
+  const file = fixture(t)
+  const dir = dirname(file)
+  mkdirSync(join(dir, 'temp'))
+  mkdirSync(join(dir, 'temporary'))
+  writeFileSync(join(dir, 'temp', 'data'), 'abc')
+  writeFileSync(join(dir, 'temporary', 'data'), 'abc')
+  writeFileSync(file, 'abc')
+  const result = run('snapshot', dir, '--exclude=temp', '--exclude=sample file.bin')
+  assert.equal(result.status, 0, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.deepEqual(report.exclude, ['sample file.bin', 'temp'])
+  assert.deepEqual(report.files.map(entry => entry.path), ['temporary/data'])
+  assert.equal(run('snapshot', dir, '--exclude=../outside').status, 2)
+  assert.equal(run('snapshot', dir, '--unknown').status, 2)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')
