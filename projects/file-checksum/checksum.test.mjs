@@ -168,6 +168,29 @@ test('snapshot exclusions are root-relative, prune subtrees, and preserve near m
   assert.equal(run('snapshot', dir, '--unknown').status, 2)
 })
 
+test('tree verification reports unexpected files and respects snapshot exclusions', t => {
+  const file = fixture(t)
+  const dir = dirname(file)
+  const root = join(dir, 'tree')
+  mkdirSync(root)
+  mkdirSync(join(root, 'generated'))
+  writeFileSync(join(root, 'original'), 'abc')
+  const snapshot = run('snapshot', root, '--exclude=generated')
+  assert.equal(snapshot.status, 0)
+  writeFileSync(file, snapshot.stdout)
+  assert.equal(run('verify-tree', root, file).status, 0)
+  writeFileSync(join(root, 'added'), 'abc')
+  writeFileSync(join(root, 'generated', 'skip'), 'abc')
+  const exact = run('verify-tree', root, file)
+  assert.equal(exact.status, 1)
+  assert.deepEqual(JSON.parse(exact.stdout), {
+    ok: false, files: [{ path: 'original', status: 'match' }], unexpected: ['added']
+  })
+  assert.equal(run('verify-manifest', root, file).status, 0)
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(snapshot.stdout), exclude: ['../outside'] }))
+  assert.equal(run('verify-tree', root, file).status, 2)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

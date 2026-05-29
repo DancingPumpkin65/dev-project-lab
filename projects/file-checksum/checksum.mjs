@@ -101,9 +101,17 @@ export function parseChecksumList(text) {
   return { ...manifest, files: validateManifest(manifest) }
 }
 
-export async function verifyManifest(directory, manifest) {
+export async function verifyManifest(directory, manifest, exact = false) {
   const files = validateManifest(manifest)
+  const exclusions = manifest.exclude === undefined ? [] : manifest.exclude
+  if (exact && !Array.isArray(exclusions)) throw new Error('Manifest exclusions must be an array of relative paths')
   const root = await realpath(directory)
+  let unexpected
+  if (exact) {
+    const listed = new Set(files.map(entry => entry.path))
+    const present = await discoverFiles(root, new Set(exclusions.map(manifestPath)))
+    unexpected = present.filter(path => !listed.has(path)).sort()
+  }
   const results = []
   for (const { path, sha256 } of files) {
     try {
@@ -113,7 +121,11 @@ export async function verifyManifest(directory, manifest) {
       results.push({ path, status: 'unreadable', error: error.code ?? error.message })
     }
   }
-  return { ok: results.every(result => result.status === 'match'), files: results }
+  return {
+    ok: !unexpected?.length && results.every(result => result.status === 'match'),
+    files: results,
+    ...(exact && { unexpected })
+  }
 }
 
 export function duplicateGroups(manifest) {
@@ -152,9 +164,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         return option.slice('--exclude='.length)
       })
       console.log(JSON.stringify(await snapshot(file, exclusions), null, 2))
-    } else if (command === 'verify-manifest' && file && expected && !extra.length) {
+    } else if (['verify-manifest', 'verify-tree'].includes(command) && file && expected && !extra.length) {
       const manifest = JSON.parse(await readFile(expected, 'utf8'))
-      const report = await verifyManifest(file, manifest)
+      const report = await verifyManifest(file, manifest, command === 'verify-tree')
       console.log(JSON.stringify(report, null, 2))
       if (!report.ok) process.exitCode = 1
     } else if (command === 'export-list' && file && expected === undefined) {
@@ -186,7 +198,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {
