@@ -92,6 +92,12 @@ test('converts volume measurements without mixing unit families', () => {
   assert.throws(() => convert(1, 'gal', 'L'), /same kind/)
 })
 
+test('converts speed measurements without mixing unit families', () => {
+  assert.ok(Math.abs(convert(36, 'km/h', 'm/s') - 10) < 1e-12)
+  assert.ok(Math.abs(convert(1, 'kn', 'km/h') - 1.852) < 1e-12)
+  assert.throws(() => convert(1, 'mph', 'mi'), /same kind/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)

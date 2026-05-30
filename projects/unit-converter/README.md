@@ -22,4 +22,6 @@ Conversion definitions follow [NIST SP 811, Appendix B](https://www.nist.gov/pml
 
 Volume supports `L mL m3 ft3 gal_US gal_imp`. U.S. liquid and imperial gallons have separate symbols.
 
+Speed supports `m/s km/h mph ft/s kn`. A knot is one nautical mile per hour.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
