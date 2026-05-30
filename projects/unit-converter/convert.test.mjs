@@ -79,6 +79,12 @@ test('formats fixed decimal places in single and batch output without losing tra
   assert.equal(run(['1e21', 'm', 'm', '--places=2']).status, 1)
 })
 
+test('converts area measurements without mixing unit families', () => {
+  assert.equal(convert(2, 'ha', 'm2'), 20000)
+  assert.ok(Math.abs(convert(1, 'acre', 'ft2') - 43560) < 1e-8)
+  assert.throws(() => convert(1, 'ft2', 'ft'), /same kind/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)
