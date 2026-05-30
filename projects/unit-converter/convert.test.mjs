@@ -98,6 +98,13 @@ test('converts speed measurements without mixing unit families', () => {
   assert.throws(() => convert(1, 'mph', 'mi'), /same kind/)
 })
 
+test('converts pressure measurements without mixing unit families', () => {
+  assert.equal(convert(1, 'atm', 'Pa'), 101325)
+  assert.equal(convert(2, 'bar', 'kPa'), 200)
+  assert.ok(Math.abs(convert(1, 'psi', 'Pa') - 6894.757293168) < 1e-8)
+  assert.throws(() => convert(1, 'Pa', 'kg'), /same kind/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)

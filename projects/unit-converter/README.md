@@ -24,4 +24,6 @@ Volume supports `L mL m3 ft3 gal_US gal_imp`. U.S. liquid and imperial gallons h
 
 Speed supports `m/s km/h mph ft/s kn`. A knot is one nautical mile per hour.
 
+Pressure supports `Pa kPa MPa bar atm psi`. Conversion uses the standard atmosphere and standard gravity definitions.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
