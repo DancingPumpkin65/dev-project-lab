@@ -85,6 +85,13 @@ test('converts area measurements without mixing unit families', () => {
   assert.throws(() => convert(1, 'ft2', 'ft'), /same kind/)
 })
 
+test('converts volume measurements without mixing unit families', () => {
+  assert.equal(convert(1, 'm3', 'L'), 1000)
+  assert.equal(convert(1, 'gal_US', 'L'), 3.785411784)
+  assert.equal(convert(1, 'gal_imp', 'L'), 4.54609)
+  assert.throws(() => convert(1, 'gal', 'L'), /same kind/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)
