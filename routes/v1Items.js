@@ -45,6 +45,25 @@ router.post('/', (req, res) => {
     return res.location(`${req.baseUrl}/${encodeURIComponent(id)}`).status(201).json(item);
 });
 
+router.post('/bulk', (req, res) => {
+    const entries = req.body;
+    if (!Array.isArray(entries) || entries.length < 1 || entries.length > 100) {
+        return res.status(400).json({ error: 'Provide an array of 1 to 100 items' });
+    }
+    const items = [];
+    for (const [index, entry] of entries.entries()) {
+        const id = entry?.id;
+        const name = itemName(entry?.name);
+        if (!validId(id) || !name) {
+            return res.status(400).json({ error: 'Provide a valid id and name', item: index + 1 });
+        }
+        items.push({ id, name });
+    }
+    const result = itemModel.addItems(items);
+    if (!result.items) return res.status(409).json({ error: 'Item ID already exists', id: result.conflict });
+    return res.status(201).json(result);
+});
+
 router.patch('/:id', (req, res) => {
     const name = itemName(req.body?.name);
     if (!name) return res.status(400).json({ error: 'Provide a valid name' });

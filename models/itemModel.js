@@ -9,12 +9,17 @@ const getAllItems = () => store.read();
 const find = (items, id) => items.find(item => item.id == id);
 const findItem = id => find(getAllItems(), id);
 
-const addItem = (id, name) => store.change(items => {
-    if (find(items, id)) return undefined;
-    const item = { id, name };
-    items.push(item);
-    return item;
+const addItems = entries => store.change(items => {
+    const pending = [];
+    for (const { id, name } of entries) {
+        if (find(items, id) || find(pending, id)) return { conflict: id };
+        pending.push({ id, name });
+    }
+    items.push(...pending);
+    return { items: pending };
 });
+
+const addItem = (id, name) => addItems([{ id, name }]).items?.[0];
 
 const deleteItem = id => store.change(items => {
     const index = items.findIndex(item => item.id == id);
@@ -29,4 +34,4 @@ const renameItem = (id, name) => store.change(items => {
     return item;
 });
 
-module.exports = { getAllItems, findItem, addItem, deleteItem, renameItem };
+module.exports = { getAllItems, findItem, addItem, addItems, deleteItem, renameItem };

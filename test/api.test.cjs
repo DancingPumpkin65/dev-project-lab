@@ -80,6 +80,16 @@ for (const entry of ['app.js', 'index.js']) {
         assert.equal((await request('/')).body.find(item => item.id === 'spare-kit').name, 'Toolkit');
         assert.equal(await request('/api/v1/items/spare-kit', 'DELETE', undefined, 204), '');
         assert.equal((await request('/api/v1/items/spare-kit', 'DELETE', undefined, 404)).error, 'Item not found');
+        const bulk = '/api/v1/items/bulk';
+        const seed = { id: 8, name: 'Tape' };
+        assert.equal((await request(bulk, 'POST', [seed, { id: 1, name: 'Existing' }], 409)).id, 1);
+        assert.equal((await request(bulk, 'POST', [seed, { id: '8', name: 'Duplicate' }], 409)).id, '8');
+        assert.equal((await request(bulk, 'POST', [seed, null], 400)).item, 2);
+        assert.equal((await request('/api/v1/items/8', 'GET', undefined, 404)).error, 'Item not found');
+        assert.deepEqual(await request(bulk, 'POST', [seed, { id: 9, name: 'Clips' }], 201),
+            { items: [seed, { id: 9, name: 'Clips' }] });
+        await request('/api/v1/items/8', 'DELETE', undefined, 204);
+        await request('/api/v1/items/9', 'DELETE', undefined, 204);
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
         assert.equal((await request('/addItems', 'PUT', { id: 3, name: 'Third' })).statuscode, 202);
         assert.deepEqual(await request('/api/v1/items/3'), { id: 3, name: 'Third' });
