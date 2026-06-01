@@ -3,12 +3,28 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { createInterface } = require('node:readline');
 const { join } = require('node:path');
+const { mkdtempSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const test = require('node:test');
+
+test('inventory modifications survive reopening the SQLite file', t => {
+    const dir = mkdtempSync(join(tmpdir(), 'item-inventory-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const file = join(dir, 'items.sqlite');
+    const model = join(__dirname, '..', 'models', 'itemModel.js');
+    const run = source => require('node:child_process').execFileSync(process.execPath,
+        ['-e', `const model = require(${JSON.stringify(model)}); ${source}`],
+        { env: { ...process.env, ITEM_DB: file }, encoding: 'utf8' });
+    run("model.addItem(7, 'Pencils'); model.renameItem(7, 'Pens'); model.deleteItem(1)");
+    assert.deepEqual(JSON.parse(run('console.log(JSON.stringify(model.getAllItems()))')),
+        [{ id: 2, name: 'Item 2' }, { id: 7, name: 'Pens' }]);
+    assert.equal(run("console.log(model.addItem('7', 'Duplicate'))").trim(), 'undefined');
+});
 
 for (const entry of ['app.js', 'index.js']) {
     test(`${entry} serves the item API`, { timeout: 10000 }, async t => {
         const server = spawn(process.execPath, [join(__dirname, '..', entry)], {
-            env: { ...process.env, PORT: '0' },
+            env: { ...process.env, PORT: '0', ITEM_DB: '' },
             stdio: ['ignore', 'pipe', 'inherit']
         });
         const closed = once(server, 'close');

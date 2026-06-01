@@ -1,41 +1,32 @@
-// models/itemModel.js
+const { createStore } = require('./itemStore');
 
-let items = [
+const store = createStore([
     { id: 1, name: 'Item 1' },
     { id: 2, name: 'Item 2' }
-];
+], process.env.ITEM_DB);
 
-const getAllItems = () => items;
+const getAllItems = () => store.read();
+const find = (items, id) => items.find(item => item.id == id);
+const findItem = id => find(getAllItems(), id);
 
-const addItem = (id, name) => {
+const addItem = (id, name) => store.change(items => {
+    if (find(items, id)) return undefined;
     const item = { id, name };
     items.push(item);
     return item;
-};
+});
 
-const deleteItem = (id) => {
+const deleteItem = id => store.change(items => {
     const index = items.findIndex(item => item.id == id);
-    if (index !== -1) {
-        items.splice(index, 1);
-        return true;
-    }
-    return false;
-};
+    if (index === -1) return false;
+    items.splice(index, 1);
+    return true;
+});
 
-const findItem = (id) => items.find(item => item.id == id);
-const itemExists = (id) => findItem(id) !== undefined;
-
-const renameItem = (id, name) => {
-    const item = findItem(id);
+const renameItem = (id, name) => store.change(items => {
+    const item = find(items, id);
     if (item) item.name = name;
     return item;
-};
+});
 
-module.exports = {
-    getAllItems,
-    findItem,
-    addItem,
-    deleteItem,
-    renameItem,
-    itemExists
-};
+module.exports = { getAllItems, findItem, addItem, deleteItem, renameItem };

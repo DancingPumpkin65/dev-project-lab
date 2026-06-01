@@ -14,8 +14,7 @@ function addItem(req, res) {
         typeof name !== 'string' || !name.trim()) {
         return respond(res, 400, 'id and name are required');
     }
-    if (itemModel.itemExists(id)) return respond(res, 401, 'used id');
-    itemModel.addItem(id, name);
+    if (!itemModel.addItem(id, name)) return respond(res, 401, 'used id');
     return respond(res, 202, 'successfully created');
 }
 

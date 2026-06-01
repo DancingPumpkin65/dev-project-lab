@@ -40,8 +40,8 @@ router.post('/', (req, res) => {
     const { id } = req.body ?? {};
     const name = itemName(req.body?.name);
     if (!validId(id) || !name) return res.status(400).json({ error: 'Provide a valid id and name' });
-    if (itemModel.itemExists(id)) return res.status(409).json({ error: 'Item ID already exists' });
     const item = itemModel.addItem(id, name);
+    if (!item) return res.status(409).json({ error: 'Item ID already exists' });
     return res.location(`${req.baseUrl}/${encodeURIComponent(id)}`).status(201).json(item);
 });
 
