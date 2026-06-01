@@ -95,6 +95,14 @@ for (const entry of ['app.js', 'index.js']) {
         assert.equal((await request('/api/v1/items/8', 'GET', undefined, 404)).error, 'Item not found');
         assert.deepEqual(await request(bulk, 'POST', [seed, { id: 9, name: 'Clips' }], 201),
             { items: [seed, { id: 9, name: 'Clips' }] });
+        const exported = await fetch(`http://127.0.0.1:${port}/api/v1/inventory/export?limit=1`, {
+            signal: AbortSignal.timeout(3000)
+        });
+        assert.equal(exported.status, 200);
+        assert.equal(exported.headers.get('content-disposition'), 'attachment; filename="inventory.json"');
+        assert.deepEqual(await exported.json(), [
+            { id: 1, name: 'Item 1' }, { id: 2, name: 'Item 2' }, seed, { id: 9, name: 'Clips' }
+        ]);
         await request('/api/v1/items/8', 'DELETE', undefined, 204);
         await request('/api/v1/items/9', 'DELETE', undefined, 204);
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
