@@ -60,6 +60,12 @@ for (const entry of ['app.js', 'index.js']) {
             signal: AbortSignal.timeout(3000)
         });
         assert.equal(badPage.status, 400);
+        assert.deepEqual(await request('/api/v1/items?q=ITEM&limit=1&offset=1'), {
+            items: [{ id: 2, name: 'Item 2' }], total: 2, limit: 1, offset: 1
+        });
+        assert.equal((await request('/api/v1/items?q=missing')).total, 0);
+        assert.equal((await request('/api/v1/items?q=%20', 'GET', undefined, 400)).error,
+            'Use one nonblank search term up to 120 characters');
         const created = await fetch(`http://127.0.0.1:${port}/api/v1/items`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -78,6 +84,7 @@ for (const entry of ['app.js', 'index.js']) {
         assert.equal((await request('/api/v1/items/spare-kit', 'PATCH', { name: ' ' }, 400)).error,
             'Provide a valid name');
         assert.equal((await request('/')).body.find(item => item.id === 'spare-kit').name, 'Toolkit');
+        assert.deepEqual((await request('/api/v1/items?q=tool')).items, [{ id: 'spare-kit', name: 'Toolkit' }]);
         assert.equal(await request('/api/v1/items/spare-kit', 'DELETE', undefined, 204), '');
         assert.equal((await request('/api/v1/items/spare-kit', 'DELETE', undefined, 404)).error, 'Item not found');
         const bulk = '/api/v1/items/bulk';

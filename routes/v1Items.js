@@ -16,7 +16,15 @@ router.get('/', (req, res) => {
     if (!limit || !Number.isSafeInteger(offset)) {
         return res.status(400).json({ error: 'Use a limit from 1 to 100 and a nonnegative offset' });
     }
-    const items = itemModel.getAllItems();
+    const { q } = req.query;
+    if (q !== undefined && (typeof q !== 'string' || !q.trim() || q.length > 120)) {
+        return res.status(400).json({ error: 'Use one nonblank search term up to 120 characters' });
+    }
+    const term = q?.trim().normalize('NFC').toLowerCase();
+    const inventory = itemModel.getAllItems();
+    const items = term
+        ? inventory.filter(item => item.name.normalize('NFC').toLowerCase().includes(term))
+        : inventory;
     return res.json({ items: items.slice(offset, offset + limit), total: items.length, limit, offset });
 });
 
