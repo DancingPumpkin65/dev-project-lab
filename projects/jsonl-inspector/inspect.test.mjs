@@ -175,6 +175,15 @@ test('safe integer rules reject numeric strings, fractions, and unsafe integers'
   await assert.rejects(inspect([], { integers: [1] }), /must list field names/)
 })
 
+test('prefix rules match literal text and preserve case', async () => {
+  const rules = { closed: true, prefixes: { code: 'INV.' } }
+  assert.equal((await inspect(['{"code":"INV.42"}'], rules)).records, 1)
+  for (const row of ['{"code":"INVX42"}', '{"code":"inv.42"}', '{"code":42}']) {
+    await assert.rejects(inspect([row], rules), /missing its required prefix/)
+  }
+  await assert.rejects(inspect([], { prefixes: { code: '' } }), /nonempty strings/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

@@ -81,10 +81,15 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [] } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {} } = {}) {
   if (!Array.isArray(integers) || integers.some(name => typeof name !== 'string')) {
     throw new Error('Contract integers must list field names')
   }
+  if (!prefixes || typeof prefixes !== 'object' || Array.isArray(prefixes) ||
+      Object.values(prefixes).some(prefix => typeof prefix !== 'string' || !prefix)) {
+    throw new Error('Contract prefixes must map fields to nonempty strings')
+  }
+  const prefixRules = new Map(Object.entries(prefixes))
   const integerFields = new Set(integers)
   const requiredFields = new Set(required)
   const choices = new Map(Object.entries(enums).map(([field, values]) => [field, new Set(values)]))
@@ -92,7 +97,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
   const lengthRules = sizeConstraint(lengths, 'string length', value => [...value].length, value => typeof value === 'string')
   const arrayRules = sizeConstraint(arraySizes, 'array size', value => value.length, Array.isArray)
   const allowedFields = closed
-    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys(), ...integerFields])
+    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys(), ...integerFields, ...prefixRules.keys()])
     : null
   let records = 0
   let rejected = 0
@@ -165,6 +170,11 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
         reject(`field ${JSON.stringify(name)} must be a safe integer`)
         continue recordsLoop
       }
+      const prefix = prefixRules.get(name)
+      if (prefix && (typeof value !== 'string' || !value.startsWith(prefix))) {
+        reject(`field ${JSON.stringify(name)} is missing its required prefix`)
+        continue recordsLoop
+      }
       attributes.push([name, type, value])
     }
     records++
@@ -231,7 +241,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const report = await inspect(lines, {
         required, selected: values.field, expectedTypes, closed: contract.closed,
-        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
+        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, prefixes: contract.prefixes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
       })
       console.log(JSON.stringify(report, null, 2))
       if (report.rejected) process.exitCode = 1

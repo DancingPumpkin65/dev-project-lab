@@ -27,4 +27,6 @@ Use `"arraySizes":{"tags":{"max":5}}` to constrain how many items a present arra
 
 Use `"integers":["id"]` when present values must be whole numbers within JavaScript's safe integer range. Numeric strings and fractions are rejected.
 
+Use `"prefixes":{"code":"INV-"}` to require a literal, case-sensitive prefix on a present string.
+
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.
