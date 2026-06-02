@@ -14,6 +14,9 @@ export function formatExpenseReport(report) {
   for (const { category, total } of report.categories) {
     rows.push(['category', spreadsheetLabel(category), total, currency, ''])
   }
+  if (report.omittedCategories?.count) {
+    rows.push(['omitted', `${report.omittedCategories.count} categories`, report.omittedCategories.total, currency, ''])
+  }
   for (const { month, total } of report.months ?? []) {
     rows.push(['month', month, total, currency, ''])
   }

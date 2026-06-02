@@ -184,6 +184,19 @@ test('ranks categories by exact totals with stable name ties', () => {
   assert.throws(() => summarize(rows, { 'sort-categories': 'unknown' }), /sort must/)
 })
 
+test('limits ranked categories without losing omitted amounts from the report', () => {
+  const report = summarize([
+    { category: 'A', amount: '1.00' },
+    { category: 'Z', amount: '2.00' },
+    { category: 'B', amount: '-0.25' }
+  ], { top: '1', budget: '2.70' })
+  assert.equal(report.total, '2.75')
+  assert.deepEqual(report.categories, [{ category: 'Z', total: '2.00' }])
+  assert.deepEqual(report.omittedCategories, { count: 2, total: '0.75' })
+  assert.equal(report.budget.exceeded, true)
+  assert.throws(() => summarize([], { top: '0' }), /positive integer/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))

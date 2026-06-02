@@ -40,8 +40,12 @@ function isDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function summarize(rows, { since, until, category: requested = [], monthly = false, budget, breakdown = false, 'sort-categories': sort = 'name' } = {}) {
+export function summarize(rows, { since, until, category: requested = [], monthly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top } = {}) {
   if (!['name', 'total'].includes(sort)) throw new Error('Category sort must be name or total')
+  const limit = top === undefined ? Infinity : Number(top)
+  if (top !== undefined && (!/^[1-9][0-9]*$/.test(String(top)) || !Number.isSafeInteger(limit))) {
+    throw new Error('Top category count must be a positive integer')
+  }
   const selected = new Set(requested.map(name => name.trim()))
   if (selected.has('')) throw new Error('Category filters cannot be blank')
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
@@ -92,17 +96,22 @@ export function summarize(rows, { since, until, category: requested = [], monthl
   }
 
   const orderedCategories = [...categories.keys()].sort()
-  if (sort === 'total') orderedCategories.sort((left, right) => {
+  if (sort === 'total' || top !== undefined) orderedCategories.sort((left, right) => {
     const difference = categories.get(right) - categories.get(left)
-    return Math.sign(difference > 0n ? 1 : difference < 0n ? -1 : 0)
+    return difference > 0n ? 1 : difference < 0n ? -1 : 0
   })
   const report = {
     total: decimal(total),
     ...(currency && { currency }),
-    categories: orderedCategories.map(category => ({
+    categories: orderedCategories.slice(0, limit).map(category => ({
       category,
       total: decimal(categories.get(category))
     }))
+  }
+  if (top !== undefined) {
+    const omitted = orderedCategories.slice(limit)
+    report.omittedCategories = { count: omitted.length,
+      total: decimal(omitted.reduce((sum, name) => sum + categories.get(name), 0n)) }
   }
   if (breakdown) {
     report.breakdown = { charges: decimal(charges), refunds: decimal(refunds) }
@@ -136,6 +145,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         'input-format': { type: 'string' },
         breakdown: { type: 'boolean' },
         'sort-categories': { type: 'string' },
+        top: { type: 'string' },
         'output-format': { type: 'string' }
       },
       allowPositionals: true

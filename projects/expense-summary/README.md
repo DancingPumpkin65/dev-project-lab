@@ -19,7 +19,7 @@ Use `--budget AMOUNT` to compare the filtered total against a nonnegative amount
 
 Use `--output-format csv` to emit the report as rows with section, label, amount, currency, and exceeded columns. Category labels that may be interpreted as formulas are prefixed with an apostrophe. Import the amount column as text if your spreadsheet must preserve precision for very large values.
 
-Use `--sort-categories total` to rank categories by exact net spending, largest first. Equal totals stay in name order.
+Use `--sort-categories total` to rank categories by exact net spending, largest first. Equal totals stay in name order. Use `--top N` to show the N largest categories. The report separately accounts for omitted categories, and the grand total and budget still use every matching expense.
 
 Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
 
