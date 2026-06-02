@@ -221,6 +221,21 @@ test('detects uniquely paired path moves while leaving ambiguous copies unmatche
   assert.deepEqual(report.possibleMoves, [{ from: 'old', to: 'new', sha256: abcSHA256 }])
 })
 
+test('summarizes unique contents and groups extensions case-insensitively', t => {
+  const file = fixture(t)
+  writeFileSync(file, JSON.stringify({ version: 1, algorithm: 'sha256', files: [
+    { path: 'one.TXT', sha256: abcSHA256 },
+    { path: 'two.txt', sha256: abcSHA256 },
+    { path: 'sub/.env', sha256: '0'.repeat(64) }
+  ] }))
+  const result = run('manifest-stats', file)
+  assert.equal(result.status, 0)
+  assert.deepEqual(JSON.parse(result.stdout), {
+    files: 3, uniqueContents: 2, duplicateCopies: 1,
+    extensions: [{ extension: '', count: 1 }, { extension: '.txt', count: 2 }]
+  })
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

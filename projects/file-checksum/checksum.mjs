@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { readFile, readdir, realpath, stat } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { isAbsolute, posix, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 async function hashStream(stream) {
@@ -128,6 +128,23 @@ export async function verifyManifest(directory, manifest, exact = false) {
   }
 }
 
+export function manifestStats(manifest) {
+  const files = validateManifest(manifest)
+  const digests = new Set()
+  const extensions = new Map()
+  for (const { path, sha256 } of files) {
+    const extension = posix.extname(path).toLowerCase()
+    digests.add(sha256)
+    extensions.set(extension, (extensions.get(extension) ?? 0) + 1)
+  }
+  return {
+    files: files.length,
+    uniqueContents: digests.size,
+    duplicateCopies: files.length - digests.size,
+    extensions: [...extensions.keys()].sort().map(extension => ({ extension, count: extensions.get(extension) }))
+  }
+}
+
 export function duplicateGroups(manifest) {
   const groups = new Map()
   for (const { path, sha256 } of validateManifest(manifest)) {
@@ -196,6 +213,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (command === 'import-list' && file && expected === undefined) {
       const manifest = parseChecksumList(await readFile(file, 'utf8'))
       console.log(JSON.stringify(manifest, null, 2))
+    } else if (command === 'manifest-stats' && file && expected === undefined) {
+      const manifest = JSON.parse(await readFile(file, 'utf8'))
+      console.log(JSON.stringify(manifestStats(manifest), null, 2))
     } else if (command === 'duplicates' && file && expected === undefined) {
       const manifest = JSON.parse(await readFile(file, 'utf8'))
       console.log(JSON.stringify({ groups: duplicateGroups(manifest) }, null, 2))
@@ -220,7 +240,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | verify-list ROOT CHECKSUMS | compare BEFORE.json AFTER.json [--moves] | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | verify-list ROOT CHECKSUMS | compare BEFORE.json AFTER.json [--moves] | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json | manifest-stats MANIFEST.json)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {
