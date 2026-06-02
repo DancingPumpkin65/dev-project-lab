@@ -20,6 +20,25 @@ function parseTypes(rules = []) {
   return types
 }
 
+function sizeConstraint(values, label, measure, predicate) {
+  if (values === undefined) return new Map()
+  if (!values || typeof values !== 'object' || Array.isArray(values)) {
+    throw new Error(`Contract ${label} must map fields to bounds`)
+  }
+  const result = new Map()
+  for (const [name, limits] of Object.entries(values)) {
+    if (!limits || typeof limits !== 'object' || Array.isArray(limits) || !Object.keys(limits).length ||
+        Object.entries(limits).some(([key, value]) =>
+          !['min', 'max'].includes(key) || !Number.isSafeInteger(value) || value < 0) ||
+        (limits.min !== undefined && limits.max !== undefined && limits.min > limits.max)) {
+      throw new Error(`Invalid ${label} bounds for ${JSON.stringify(name)}`)
+    }
+    result.set(name, value => predicate(value) &&
+      measure(value) >= (limits.min ?? 0) && measure(value) <= (limits.max ?? Infinity))
+  }
+  return result
+}
+
 async function loadContract(file) {
   if (file === undefined) return {}
   const contract = JSON.parse(await readFile(file, 'utf8'))
@@ -59,12 +78,13 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths } = {}) {
   const requiredFields = new Set(required)
   const choices = new Map(Object.entries(enums).map(([field, values]) => [field, new Set(values)]))
   const boundsByField = new Map(Object.entries(ranges))
+  const lengthRules = sizeConstraint(lengths, 'string length', value => [...value].length, value => typeof value === 'string')
   const allowedFields = closed
-    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys()])
+    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys()])
     : null
   let records = 0
   let rejected = 0
@@ -123,6 +143,10 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
           (bounds.min !== undefined && value < bounds.min) ||
           (bounds.max !== undefined && value > bounds.max))) {
         reject(`field ${JSON.stringify(name)} is outside its numeric range`)
+        continue recordsLoop
+      }
+      if (lengthRules.has(name) && !lengthRules.get(name)(value)) {
+        reject(`field ${JSON.stringify(name)} does not meet its string length rule`)
         continue recordsLoop
       }
       attributes.push([name, type, value])
@@ -191,7 +215,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const report = await inspect(lines, {
         required, selected: values.field, expectedTypes, closed: contract.closed,
-        enums: contract.enums, ranges: contract.ranges, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
+        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
       })
       console.log(JSON.stringify(report, null, 2))
       if (report.rejected) process.exitCode = 1

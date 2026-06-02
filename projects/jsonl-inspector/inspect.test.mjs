@@ -151,6 +151,14 @@ test('reports finite numeric extrema without including invalid or rejected numbe
   }])
 })
 
+test('string length rules count Unicode code points and apply to present values', async () => {
+  const rules = { closed: true, lengths: { name: { min: 1, max: 2 } } }
+  assert.equal((await inspect(['{"name":"😀a"}', '{}'], rules)).records, 2)
+  await assert.rejects(inspect(['{"name":"😀ab"}'], rules), /string length rule/)
+  await assert.rejects(inspect(['{"name":5}'], rules), /string length rule/)
+  await assert.rejects(inspect([], { lengths: { name: { min: -1 } } }), /Invalid string length bounds/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

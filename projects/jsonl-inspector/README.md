@@ -21,4 +21,6 @@ Use `"ranges":{"score":{"min":0,"max":100}}` to require finite numbers within in
 
 Use `--numeric-stats` to add the count, minimum, and maximum of finite numbers for each reported field with numeric values. Numbers beyond JavaScript's finite range are counted separately. Rejected rows and non-numeric values are excluded from the extrema.
 
+Use `"lengths":{"name":{"min":1,"max":80}}` to bound the number of Unicode code points in a present string. Either bound may be omitted.
+
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.
