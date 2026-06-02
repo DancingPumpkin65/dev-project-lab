@@ -18,7 +18,7 @@ Use `node projects/file-checksum/checksum.mjs snapshot ROOT` to include every re
 
 Run `node projects/file-checksum/checksum.mjs verify-manifest ROOT MANIFEST.json` to check each listed file. The JSON report identifies matching, changed, and unreadable files. Use `verify-tree ROOT MANIFEST.json` to also flag unexpected regular files. The check respects the exclusions recorded in the snapshot and exits with status 1 if it finds unexpected files. Exit status is 1 if any file changed or couldn't be read, and 2 if the manifest is invalid or the root cannot be resolved.
 
-Run `node projects/file-checksum/checksum.mjs compare BEFORE.json AFTER.json` to compare two saved manifests without accessing the underlying files. The report lists added, removed, and changed paths. Exit status is 0 for equal manifests, 1 for differences, and 2 for invalid or unreadable input.
+Run `node projects/file-checksum/checksum.mjs compare BEFORE.json AFTER.json` to compare two saved manifests without accessing the underlying files. The report lists added, removed, and changed paths. Append `--moves` to flag possible renames when exactly one removed path and one added path have matching digests. The original path lists still appear. Exit status is 0 for equal manifests, 1 for differences, and 2 for invalid or unreadable input.
 
 Use `export-list MANIFEST.json` to write a SHA-256 check list suitable for other checksum tools. Paths remain relative to the original manifest root. Use `import-list CHECKSUMS` to convert a standard text- or binary-mode SHA-256 list back to JSON for verification. Paths must meet the manifest's relative-path rules. Use `verify-list ROOT CHECKSUMS` to check a standard list directly and get the same per-file report as `verify-manifest`.
 

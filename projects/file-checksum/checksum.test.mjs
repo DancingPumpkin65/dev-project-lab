@@ -206,6 +206,21 @@ test('verifies external checksum lists without writing a converted manifest', t 
   assert.equal(run('verify-list', dir, list).status, 2)
 })
 
+test('detects uniquely paired path moves while leaving ambiguous copies unmatched', t => {
+  const before = fixture(t)
+  const after = join(dirname(before), 'after.json')
+  const save = (file, entries) => writeFileSync(file, JSON.stringify({ version: 1, algorithm: 'sha256',
+    files: entries.map(([path, sha256]) => ({ path, sha256 })) }))
+  const repeated = '0'.repeat(64)
+  save(before, [['old', abcSHA256], ['copy1', repeated], ['copy2', repeated]])
+  save(after, [['new', abcSHA256], ['destination', repeated]])
+  const result = run('compare', before, after, '--moves')
+  assert.equal(result.status, 1)
+  const report = JSON.parse(result.stdout)
+  assert.deepEqual(report.added, ['destination', 'new'])
+  assert.deepEqual(report.possibleMoves, [{ from: 'old', to: 'new', sha256: abcSHA256 }])
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

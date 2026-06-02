@@ -138,7 +138,17 @@ export function duplicateGroups(manifest) {
     .map(sha256 => ({ sha256, files: groups.get(sha256).sort() }))
 }
 
-export function compareManifests(before, after) {
+function groupPaths(paths, index) {
+  const groups = new Map()
+  for (const path of paths) {
+    const digest = index.get(path)
+    if (!groups.has(digest)) groups.set(digest, [])
+    groups.get(digest).push(path)
+  }
+  return groups
+}
+
+export function compareManifests(before, after, detectMoves = false) {
   const index = manifest => new Map(validateManifest(manifest).map(entry => [entry.path, entry.sha256]))
   const previous = index(before)
   const next = index(after)
@@ -150,7 +160,17 @@ export function compareManifests(before, after) {
     else if (!next.has(path)) removed.push(path)
     else if (previous.get(path) !== next.get(path)) changed.push(path)
   }
-  return { equal: !added.length && !removed.length && !changed.length, added, removed, changed }
+  const report = { equal: !added.length && !removed.length && !changed.length, added, removed, changed }
+  if (detectMoves) {
+    const oldGroups = groupPaths(removed, previous)
+    const newGroups = groupPaths(added, next)
+    report.possibleMoves = []
+    for (const [sha256, from] of oldGroups) {
+      const to = newGroups.get(sha256)
+      if (from.length === 1 && to?.length === 1) report.possibleMoves.push({ from: from[0], to: to[0], sha256 })
+    }
+  }
+  return report
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -179,10 +199,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (command === 'duplicates' && file && expected === undefined) {
       const manifest = JSON.parse(await readFile(file, 'utf8'))
       console.log(JSON.stringify({ groups: duplicateGroups(manifest) }, null, 2))
-    } else if (command === 'compare' && file && expected && !extra.length) {
+    } else if (command === 'compare' && file && expected &&
+        (!extra.length || (extra.length === 1 && extra[0] === '--moves'))) {
       const before = JSON.parse(await readFile(file, 'utf8'))
       const after = JSON.parse(await readFile(expected, 'utf8'))
-      const report = compareManifests(before, after)
+      const report = compareManifests(before, after, extra.includes('--moves'))
       console.log(JSON.stringify(report, null, 2))
       if (!report.equal) process.exitCode = 1
     } else {
@@ -199,7 +220,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | verify-list ROOT CHECKSUMS | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | verify-list ROOT CHECKSUMS | compare BEFORE.json AFTER.json [--moves] | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {
