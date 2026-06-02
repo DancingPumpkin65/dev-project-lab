@@ -23,4 +23,6 @@ Use `--numeric-stats` to add the count, minimum, and maximum of finite numbers f
 
 Use `"lengths":{"name":{"min":1,"max":80}}` to bound the number of Unicode code points in a present string. Either bound may be omitted.
 
+Use `"arraySizes":{"tags":{"max":5}}` to constrain how many items a present array can contain. Add `min` when empty arrays should be rejected.
+
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.

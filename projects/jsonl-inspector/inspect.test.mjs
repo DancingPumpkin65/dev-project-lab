@@ -159,6 +159,13 @@ test('string length rules count Unicode code points and apply to present values'
   await assert.rejects(inspect([], { lengths: { name: { min: -1 } } }), /Invalid string length bounds/)
 })
 
+test('array size rules count items and reject strings of the same length', async () => {
+  const rules = { closed: true, arraySizes: { tags: { max: 2 } } }
+  assert.equal((await inspect(['{"tags":[]}', '{"tags":["a",null]}'], rules)).records, 2)
+  await assert.rejects(inspect(['{"tags":"ab"}'], rules), /array size rule/)
+  await assert.rejects(inspect(['{"tags":[1,2,3]}'], rules), /array size rule/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
