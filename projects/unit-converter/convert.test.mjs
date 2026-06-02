@@ -105,6 +105,12 @@ test('converts pressure measurements without mixing unit families', () => {
   assert.throws(() => convert(1, 'Pa', 'kg'), /same kind/)
 })
 
+test('converts energy measurements', () => {
+  assert.equal(convert(1, 'kWh', 'MJ'), 3.6)
+  assert.equal(convert(5, 'kcal', 'kJ'), 20.92)
+  assert.throws(() => convert(1, 'Wh', 'h'), /same kind/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)
