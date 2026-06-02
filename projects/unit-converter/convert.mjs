@@ -11,6 +11,7 @@ const groups = {
   pressure: new Map([['Pa', 1], ['kPa', 1000], ['MPa', 1e6], ['bar', 100000], ['atm', 101325], ['psi', (0.45359237 * 9.80665) / 0.0254 ** 2]]),
   energy: new Map([['J', 1], ['kJ', 1000], ['MJ', 1e6], ['Wh', 3600], ['kWh', 3.6e6], ['cal', 4.184], ['kcal', 4184]]),
   power: new Map([['W', 1], ['kW', 1000], ['MW', 1e6], ['hp_electric', 746], ['hp_metric', 735.49875]]),
+  angle: new Map([['rad', 1], ['deg', Math.PI / 180], ['turn', 2 * Math.PI], ['grad', Math.PI / 200], ['arcmin', Math.PI / 10800]]),
   data: new Map([
     ['bit', 1 / 8], ['B', 1], ['kB', 1000], ['MB', 1000 ** 2], ['GB', 1000 ** 3],
     ['KiB', 1024], ['MiB', 1024 ** 2], ['GiB', 1024 ** 3]

@@ -117,6 +117,12 @@ test('converts power measurements', () => {
   assert.throws(() => convert(1, 'W', 'Wh'), /same kind/)
 })
 
+test('converts angle measurements', () => {
+  assert.equal(convert(180, 'deg', 'rad'), Math.PI)
+  assert.equal(convert(-0.25, 'turn', 'deg'), -90)
+  assert.ok(Math.abs(convert(60, 'arcmin', 'deg') - 1) < 1e-12)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)
