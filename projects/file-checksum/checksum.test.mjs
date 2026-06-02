@@ -191,6 +191,21 @@ test('tree verification reports unexpected files and respects snapshot exclusion
   assert.equal(run('verify-tree', root, file).status, 2)
 })
 
+test('verifies external checksum lists without writing a converted manifest', t => {
+  const file = fixture(t)
+  const dir = dirname(file)
+  const list = join(dir, 'SHA256SUMS')
+  writeFileSync(list, `${abcSHA256} *sample file.bin\n`)
+  writeFileSync(file, 'abc')
+  assert.equal(run('verify-list', dir, list).status, 0)
+  writeFileSync(file, 'changed')
+  const mismatch = run('verify-list', dir, list)
+  assert.equal(mismatch.status, 1)
+  assert.equal(JSON.parse(mismatch.stdout).files[0].status, 'mismatch')
+  writeFileSync(list, 'malformed\n')
+  assert.equal(run('verify-list', dir, list).status, 2)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

@@ -164,8 +164,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         return option.slice('--exclude='.length)
       })
       console.log(JSON.stringify(await snapshot(file, exclusions), null, 2))
-    } else if (['verify-manifest', 'verify-tree'].includes(command) && file && expected && !extra.length) {
-      const manifest = JSON.parse(await readFile(expected, 'utf8'))
+    } else if (['verify-manifest', 'verify-tree', 'verify-list'].includes(command) && file && expected && !extra.length) {
+      const contents = await readFile(expected, 'utf8')
+      const manifest = command === 'verify-list' ? parseChecksumList(contents) : JSON.parse(contents)
       const report = await verifyManifest(file, manifest, command === 'verify-tree')
       console.log(JSON.stringify(report, null, 2))
       if (!report.ok) process.exitCode = 1
@@ -198,7 +199,7 @@ async function checkSingle(command, file, expected, extra) {
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected)
   )) {
-    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
+    throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | verify-list ROOT CHECKSUMS | compare BEFORE.json AFTER.json | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json)')
   }
   const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
   if (command === 'hash') {

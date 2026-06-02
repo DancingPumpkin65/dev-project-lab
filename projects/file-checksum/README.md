@@ -20,7 +20,7 @@ Run `node projects/file-checksum/checksum.mjs verify-manifest ROOT MANIFEST.json
 
 Run `node projects/file-checksum/checksum.mjs compare BEFORE.json AFTER.json` to compare two saved manifests without accessing the underlying files. The report lists added, removed, and changed paths. Exit status is 0 for equal manifests, 1 for differences, and 2 for invalid or unreadable input.
 
-Use `export-list MANIFEST.json` to write a SHA-256 check list suitable for other checksum tools. Paths remain relative to the original manifest root. Use `import-list CHECKSUMS` to convert a standard text- or binary-mode SHA-256 list back to JSON for verification. Paths must meet the manifest's relative-path rules.
+Use `export-list MANIFEST.json` to write a SHA-256 check list suitable for other checksum tools. Paths remain relative to the original manifest root. Use `import-list CHECKSUMS` to convert a standard text- or binary-mode SHA-256 list back to JSON for verification. Paths must meet the manifest's relative-path rules. Use `verify-list ROOT CHECKSUMS` to check a standard list directly and get the same per-file report as `verify-manifest`.
 
 Use `duplicates MANIFEST.json` to list groups of two or more paths with the same SHA-256. It analyzes saved checksums without reopening the files.
 
