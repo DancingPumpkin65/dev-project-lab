@@ -81,14 +81,18 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes } = {}) {
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [] } = {}) {
+  if (!Array.isArray(integers) || integers.some(name => typeof name !== 'string')) {
+    throw new Error('Contract integers must list field names')
+  }
+  const integerFields = new Set(integers)
   const requiredFields = new Set(required)
   const choices = new Map(Object.entries(enums).map(([field, values]) => [field, new Set(values)]))
   const boundsByField = new Map(Object.entries(ranges))
   const lengthRules = sizeConstraint(lengths, 'string length', value => [...value].length, value => typeof value === 'string')
   const arrayRules = sizeConstraint(arraySizes, 'array size', value => value.length, Array.isArray)
   const allowedFields = closed
-    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys()])
+    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys(), ...integerFields])
     : null
   let records = 0
   let rejected = 0
@@ -157,6 +161,10 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
         reject(`field ${JSON.stringify(name)} does not meet its array size rule`)
         continue recordsLoop
       }
+      if (integerFields.has(name) && !Number.isSafeInteger(value)) {
+        reject(`field ${JSON.stringify(name)} must be a safe integer`)
+        continue recordsLoop
+      }
       attributes.push([name, type, value])
     }
     records++
@@ -223,7 +231,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const report = await inspect(lines, {
         required, selected: values.field, expectedTypes, closed: contract.closed,
-        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
+        enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, collectErrors: values['collect-errors'], numericStats: values['numeric-stats']
       })
       console.log(JSON.stringify(report, null, 2))
       if (report.rejected) process.exitCode = 1

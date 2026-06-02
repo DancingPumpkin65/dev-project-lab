@@ -25,4 +25,6 @@ Use `"lengths":{"name":{"min":1,"max":80}}` to bound the number of Unicode code 
 
 Use `"arraySizes":{"tags":{"max":5}}` to constrain how many items a present array can contain. Add `min` when empty arrays should be rejected.
 
+Use `"integers":["id"]` when present values must be whole numbers within JavaScript's safe integer range. Numeric strings and fractions are rejected.
+
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.

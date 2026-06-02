@@ -166,6 +166,15 @@ test('array size rules count items and reject strings of the same length', async
   await assert.rejects(inspect(['{"tags":[1,2,3]}'], rules), /array size rule/)
 })
 
+test('safe integer rules reject numeric strings, fractions, and unsafe integers', async () => {
+  const rules = { closed: true, integers: ['id'] }
+  assert.equal((await inspect(['{"id":9007199254740991}', '{"id":-1}'], rules)).records, 2)
+  for (const value of ['9007199254740992', '1.5', '"2"']) {
+    await assert.rejects(inspect([`{"id":${value}}`], rules), /must be a safe integer/)
+  }
+  await assert.rejects(inspect([], { integers: [1] }), /must list field names/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
