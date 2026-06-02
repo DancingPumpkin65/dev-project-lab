@@ -19,6 +19,8 @@ Use `--budget AMOUNT` to compare the filtered total against a nonnegative amount
 
 Use `--output-format csv` to emit the report as rows with section, label, amount, currency, and exceeded columns. Category labels that may be interpreted as formulas are prefixed with an apostrophe. Import the amount column as text if your spreadsheet must preserve precision for very large values.
 
+Use `--sort-categories total` to rank categories by exact net spending, largest first. Equal totals stay in name order.
+
 Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
 
 Inspired by [Ledger](https://github.com/ledger/ledger)'s reporting from local text files. The report, input format, implementation and tests are original.

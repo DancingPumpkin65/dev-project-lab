@@ -40,7 +40,8 @@ function isDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function summarize(rows, { since, until, category: requested = [], monthly = false, budget, breakdown = false } = {}) {
+export function summarize(rows, { since, until, category: requested = [], monthly = false, budget, breakdown = false, 'sort-categories': sort = 'name' } = {}) {
+  if (!['name', 'total'].includes(sort)) throw new Error('Category sort must be name or total')
   const selected = new Set(requested.map(name => name.trim()))
   if (selected.has('')) throw new Error('Category filters cannot be blank')
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
@@ -90,10 +91,15 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     }
   }
 
+  const orderedCategories = [...categories.keys()].sort()
+  if (sort === 'total') orderedCategories.sort((left, right) => {
+    const difference = categories.get(right) - categories.get(left)
+    return Math.sign(difference > 0n ? 1 : difference < 0n ? -1 : 0)
+  })
   const report = {
     total: decimal(total),
     ...(currency && { currency }),
-    categories: [...categories.keys()].sort().map(category => ({
+    categories: orderedCategories.map(category => ({
       category,
       total: decimal(categories.get(category))
     }))
@@ -129,6 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         budget: { type: 'string' },
         'input-format': { type: 'string' },
         breakdown: { type: 'boolean' },
+        'sort-categories': { type: 'string' },
         'output-format': { type: 'string' }
       },
       allowPositionals: true

@@ -172,6 +172,18 @@ test('exports CSV report sections with exact text amounts and neutralized catego
   }).status, 1)
 })
 
+test('ranks categories by exact totals with stable name ties', () => {
+  const rows = [
+    { category: 'Z', amount: '9007199254740993.01' },
+    { category: 'A', amount: '9007199254740993.00' },
+    { category: 'B', amount: '9007199254740993.00' },
+    { category: 'D', amount: '-0.01' }
+  ]
+  assert.deepEqual(summarize(rows, { 'sort-categories': 'total' }).categories.map(row => row.category),
+    ['Z', 'A', 'B', 'D'])
+  assert.throws(() => summarize(rows, { 'sort-categories': 'unknown' }), /sort must/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
