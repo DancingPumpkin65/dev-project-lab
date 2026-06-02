@@ -123,6 +123,12 @@ test('converts angle measurements', () => {
   assert.ok(Math.abs(convert(60, 'arcmin', 'deg') - 1) < 1e-12)
 })
 
+test('converts frequency measurements', () => {
+  assert.equal(convert(7200, 'rpm', 'Hz'), 120)
+  assert.equal(convert(2.4, 'GHz', 'MHz'), 2400)
+  assert.throws(() => convert(1, 'Hz', 's'), /same kind/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)

@@ -32,4 +32,6 @@ Power supports `W kW MW hp_electric hp_metric`. Electric and metric horsepower h
 
 Plane angles support `rad deg turn grad arcmin`. Negative values represent rotation in the opposite direction.
 
+Frequency supports `Hz kHz MHz GHz rpm`. One revolution per minute represents one cycle per 60 seconds.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
