@@ -197,6 +197,17 @@ test('limits ranked categories without losing omitted amounts from the report', 
   assert.throws(() => summarize([], { top: '0' }), /positive integer/)
 })
 
+test('checks independent category budgets even when categories are hidden by the display limit', () => {
+  const rows = [{ category: 'Food', amount: '1.50' }, { category: 'Fuel=gas', amount: '3.00' }]
+  const report = summarize(rows, { top: '1', 'category-budget': ['Food=1.49', 'Fuel=gas=3.00', 'Other=2.00'] })
+  assert.deepEqual(report.categoryBudgets, [
+    { category: 'Food', limit: '1.49', remaining: '-0.01', exceeded: true },
+    { category: 'Fuel=gas', limit: '3.00', remaining: '0.00', exceeded: false },
+    { category: 'Other', limit: '2.00', remaining: '2.00', exceeded: false }
+  ])
+  assert.throws(() => summarize(rows, { 'category-budget': ['Food=1.00', 'Food=2.00'] }), /duplicate/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))

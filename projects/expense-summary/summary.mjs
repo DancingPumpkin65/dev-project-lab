@@ -40,7 +40,21 @@ function isDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function summarize(rows, { since, until, category: requested = [], monthly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top } = {}) {
+function parseCategoryBudgets(rules) {
+  const budgets = new Map()
+  for (const rule of rules) {
+    const separator = rule.lastIndexOf('=')
+    const name = rule.slice(0, separator).trim()
+    const limit = rule.slice(separator + 1)
+    if (separator < 0 || !name || !/^\d+\.\d{2}$/.test(limit) || budgets.has(name)) {
+      throw new Error(`Invalid or duplicate category budget ${JSON.stringify(rule)}`)
+    }
+    budgets.set(name, BigInt(limit.replace('.', '')))
+  }
+  return budgets
+}
+
+export function summarize(rows, { since, until, category: requested = [], monthly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
   if (!['name', 'total'].includes(sort)) throw new Error('Category sort must be name or total')
   const limit = top === undefined ? Infinity : Number(top)
   if (top !== undefined && (!/^[1-9][0-9]*$/.test(String(top)) || !Number.isSafeInteger(limit))) {
@@ -56,6 +70,7 @@ export function summarize(rows, { since, until, category: requested = [], monthl
   if (budget !== undefined && (typeof budget !== 'string' || !/^\d+\.\d{2}$/.test(budget))) {
     throw new Error('Budget must be a nonnegative decimal amount with two places')
   }
+  const categoryBudgets = parseCategoryBudgets(budgetRules)
   let total = 0n
   let charges = 0n
   let refunds = 0n
@@ -130,6 +145,13 @@ export function summarize(rows, { since, until, category: requested = [], monthl
       exceeded: total > limit
     }
   }
+  if (categoryBudgets.size) {
+    report.categoryBudgets = [...categoryBudgets.keys()].sort().map(category => {
+      const limit = categoryBudgets.get(category)
+      const spent = categories.get(category) ?? 0n
+      return { category, limit: decimal(limit), remaining: decimal(limit - spent), exceeded: spent > limit }
+    })
+  }
   return report
 }
 
@@ -142,6 +164,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         category: { type: 'string', multiple: true },
         monthly: { type: 'boolean' },
         budget: { type: 'string' },
+        'category-budget': { type: 'string', multiple: true },
         'input-format': { type: 'string' },
         breakdown: { type: 'boolean' },
         'sort-categories': { type: 'string' },
@@ -151,7 +174,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
     }
     const output = values['output-format'] ?? 'json'
     if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')

@@ -28,6 +28,11 @@ export function formatExpenseReport(report) {
     rows.push(['budget', 'Limit', report.budget.limit, currency, ''])
     rows.push(['budget', 'Remaining', report.budget.remaining, currency, report.budget.exceeded])
   }
+  for (const budget of report.categoryBudgets ?? []) {
+    const name = spreadsheetLabel(budget.category)
+    rows.push(['category-budget-limit', name, budget.limit, currency, ''])
+    rows.push(['category-budget-remaining', name, budget.remaining, currency, budget.exceeded])
+  }
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }
 
