@@ -28,4 +28,6 @@ Pressure supports `Pa kPa MPa bar atm psi`. Conversion uses the standard atmosph
 
 Energy supports `J kJ MJ Wh kWh cal kcal`. The calorie uses the thermochemical definition.
 
+Power supports `W kW MW hp_electric hp_metric`. Electric and metric horsepower have distinct factors.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

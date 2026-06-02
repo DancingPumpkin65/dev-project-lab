@@ -111,6 +111,12 @@ test('converts energy measurements', () => {
   assert.throws(() => convert(1, 'Wh', 'h'), /same kind/)
 })
 
+test('converts power measurements', () => {
+  assert.equal(convert(1, 'hp_electric', 'W'), 746)
+  assert.equal(convert(1, 'hp_metric', 'W'), 735.49875)
+  assert.throws(() => convert(1, 'W', 'Wh'), /same kind/)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)
