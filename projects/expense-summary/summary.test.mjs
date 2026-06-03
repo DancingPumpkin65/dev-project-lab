@@ -208,6 +208,19 @@ test('checks independent category budgets even when categories are hidden by the
   assert.throws(() => summarize(rows, { 'category-budget': ['Food=1.00', 'Food=2.00'] }), /duplicate/)
 })
 
+test('weekly totals start on Mondays and retain weeks crossing a year boundary', () => {
+  const rows = [
+    { category: 'Food', date: '2025-01-05', amount: '2.00' },
+    { category: 'Food', date: '2024-12-30', amount: '-0.50' },
+    { category: 'Food', date: '2025-01-06', amount: '1.00' }
+  ]
+  assert.deepEqual(summarize(rows, { weekly: true }).weeks,
+    [{ week: '2024-12-30', total: '1.50' }, { week: '2025-01-06', total: '1.00' }])
+  assert.deepEqual(summarize(rows, { weekly: true, since: '2025-01-01' }).weeks,
+    [{ week: '2024-12-30', total: '2.00' }, { week: '2025-01-06', total: '1.00' }])
+  assert.throws(() => summarize([{ ...rows[0], date: undefined }], { weekly: true }), /valid date/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))
