@@ -221,6 +221,24 @@ test('weekly totals start on Mondays and retain weeks crossing a year boundary',
   assert.throws(() => summarize([{ ...rows[0], date: undefined }], { weekly: true }), /valid date/)
 })
 
+test('yearly totals use record dates rather than the Monday date of their weeks', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const input = JSON.stringify([
+    { category: 'Food', date: '2024-12-30', amount: '1.00' },
+    { category: 'Food', date: '2025-01-01', amount: '2.00' },
+    { category: 'Travel', date: '2025-01-05', amount: '8.00' }
+  ])
+  const args = [cli, '-', '--yearly', '--weekly', '--category', 'Food']
+  const result = spawnSync(process.execPath, args, { encoding: 'utf8', input })
+  assert.equal(result.status, 0, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.deepEqual(report.years, [{ year: '2024', total: '1.00' }, { year: '2025', total: '2.00' }])
+  assert.deepEqual(report.weeks, [{ week: '2024-12-30', total: '3.00' }])
+  const csv = spawnSync(process.execPath, [...args, '--output-format', 'csv'], { encoding: 'utf8', input })
+  assert.equal(csv.status, 0)
+  assert.match(csv.stdout, /year,2025,2\.00,,/)
+})
+
 test('CLI reads the sample and reports a missing file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const sample = fileURLToPath(new URL('./example.json', import.meta.url))

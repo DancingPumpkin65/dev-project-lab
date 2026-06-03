@@ -60,7 +60,7 @@ function mondayOf(value) {
   return date.toISOString().split('T')[0]
 }
 
-export function summarize(rows, { since, until, category: requested = [], monthly = false, weekly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
+export function summarize(rows, { since, until, category: requested = [], monthly = false, weekly = false, yearly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
   if (!['name', 'total'].includes(sort)) throw new Error('Category sort must be name or total')
   const limit = top === undefined ? Infinity : Number(top)
   if (top !== undefined && (!/^[1-9][0-9]*$/.test(String(top)) || !Number.isSafeInteger(limit))) {
@@ -85,6 +85,7 @@ export function summarize(rows, { since, until, category: requested = [], monthl
   const categories = new Map()
   const months = new Map()
   const weeks = new Map()
+  const years = new Map()
 
   for (const [index, row] of rows.entries()) {
     const category = typeof row?.category === 'string' ? row.category.trim() : ''
@@ -101,7 +102,7 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     }
     detectedCurrency = true
     currency = label
-    if (since || until || monthly || weekly) {
+    if (since || until || monthly || weekly || yearly) {
       if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for this report`)
       if ((since && row.date < since) || (until && row.date > until)) continue
     }
@@ -118,6 +119,10 @@ export function summarize(rows, { since, until, category: requested = [], monthl
     if (weekly) {
       const week = mondayOf(row.date)
       weeks.set(week, (weeks.get(week) ?? 0n) + cents)
+    }
+    if (yearly) {
+      const year = row.date.slice(0, 4)
+      years.set(year, (years.get(year) ?? 0n) + cents)
     }
   }
 
@@ -151,6 +156,9 @@ export function summarize(rows, { since, until, category: requested = [], monthl
   if (weekly) {
     report.weeks = [...weeks.keys()].sort().map(week => ({ week, total: decimal(weeks.get(week)) }))
   }
+  if (yearly) {
+    report.years = [...years.keys()].sort().map(year => ({ year, total: decimal(years.get(year)) }))
+  }
   if (budget !== undefined) {
     const limit = BigInt(budget.replace('.', ''))
     report.budget = {
@@ -178,6 +186,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         category: { type: 'string', multiple: true },
         monthly: { type: 'boolean' },
         weekly: { type: 'boolean' },
+        yearly: { type: 'boolean' },
         budget: { type: 'string' },
         'category-budget': { type: 'string', multiple: true },
         'input-format': { type: 'string' },
@@ -189,7 +198,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--weekly] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--weekly] [--yearly] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
     }
     const output = values['output-format'] ?? 'json'
     if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')
