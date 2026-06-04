@@ -114,10 +114,11 @@ try {
     agenda: args.length === 1 && isDate(args[0]),
     'agenda-between': args.length === 2 && args.every(isDate) && args[0] <= args[1],
     unschedule: validId && args.length === 1,
+    'unschedule-many': validIds,
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | agenda DATE | agenda-between START END | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -257,10 +258,24 @@ try {
       console.log(result.date)
       break
     }
-    case 'unschedule': {
-      if (!database.prepare('SELECT id FROM tasks WHERE id = ?').get(id)) throw new Error('Task not found')
-      database.prepare('DELETE FROM task_due WHERE task_id = ?').run(id)
-      console.log(id)
+    case 'unschedule':
+    case 'unschedule-many': {
+      const single = command === 'unschedule'
+      const ids = single ? [id] : [...new Set(args.map(Number))]
+      const exists = database.prepare('SELECT id FROM tasks WHERE id = ?')
+      const remove = database.prepare('DELETE FROM task_due WHERE task_id = ?')
+      database.exec('BEGIN IMMEDIATE')
+      try {
+        for (const taskId of ids) {
+          if (!exists.get(taskId)) throw new Error(single ? 'Task not found' : `Task ${taskId} not found`)
+          remove.run(taskId)
+        }
+        database.exec('COMMIT')
+      } catch (error) {
+        database.exec('ROLLBACK')
+        throw error
+      }
+      console.log(single ? id : JSON.stringify(ids))
       break
     }
     case 'due-stats': {

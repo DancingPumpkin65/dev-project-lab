@@ -277,6 +277,19 @@ test('schedules one date across multiple IDs and rolls back if any task is missi
   assert.equal(JSON.parse(run('show', '2').stdout).due, '2028-02-29')
 })
 
+test('clears due dates in one transaction and retains undated tasks on repeat', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'First').status, 0)
+  assert.equal(run('add', 'Second').status, 0)
+  assert.equal(run('schedule-many', '2028-02-29', '1', '2').status, 0)
+  assert.match(run('unschedule-many', '1', '9').stderr, /Task 9 not found/)
+  assert.equal(JSON.parse(run('show', '1').stdout).due, '2028-02-29')
+  assert.deepEqual(JSON.parse(run('unschedule-many', '2', '1', '2').stdout), [2, 1])
+  assert.equal(run('agenda', '2028-02-29').stdout, '')
+  assert.equal(run('unschedule-many', '1', '2').status, 0)
+  assert.equal(JSON.parse(run('stats').stdout).open, 2)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
