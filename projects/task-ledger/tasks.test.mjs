@@ -265,6 +265,18 @@ test('due-stats reports zeroes in an empty ledger', t => {
     { overdue: 0, due: 0, upcoming: 0, unscheduled: 0 })
 })
 
+test('schedules one date across multiple IDs and rolls back if any task is missing', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'First').status, 0)
+  assert.equal(run('add', 'Second').status, 0)
+  assert.equal(run('schedule', '1', '2028-02-01').status, 0)
+  assert.match(run('schedule-many', '2028-02-29', '1', '999').stderr, /Task 999 not found/)
+  assert.equal(JSON.parse(run('show', '1').stdout).due, '2028-02-01')
+  assert.equal(run('schedule-many', '2028-02-30', '1', '2').status, 1)
+  assert.deepEqual(JSON.parse(run('schedule-many', '2028-02-29', '2', '1', '2').stdout), [2, 1])
+  assert.equal(JSON.parse(run('show', '2').stdout).due, '2028-02-29')
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)

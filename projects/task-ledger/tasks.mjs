@@ -110,13 +110,14 @@ try {
     backup: args.length === 1 && Boolean(args[0]),
     restore: args.length === 1 && Boolean(args[0]),
     schedule: validId && args.length === 2 && isDate(args[1]),
+    'schedule-many': args.length > 1 && isDate(args[0]) && args.slice(1).every(isId),
     agenda: args.length === 1 && isDate(args[0]),
     'agenda-between': args.length === 2 && args.every(isDate) && args[0] <= args[1],
     unschedule: validId && args.length === 1,
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | agenda DATE | agenda-between START END | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | agenda DATE | agenda-between START END | unschedule ID | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -221,14 +222,29 @@ try {
       printTasks(tasks.iterate(end, start, start))
       break
     }
-    case 'schedule': {
-      const result = database.prepare(`
+    case 'schedule':
+    case 'schedule-many': {
+      const single = command === 'schedule'
+      const date = single ? args[1] : args[0]
+      const ids = single ? [id] : [...new Set(args.slice(1).map(Number))]
+      const update = database.prepare(`
         INSERT INTO task_due (task_id, date)
         SELECT id, ? FROM tasks WHERE id = ?
         ON CONFLICT (task_id) DO UPDATE SET date = excluded.date
-      `).run(args[1], id)
-      if (!result.changes) throw new Error('Task not found')
-      console.log(id)
+      `)
+      database.exec('BEGIN IMMEDIATE')
+      try {
+        for (const taskId of ids) {
+          if (!update.run(date, taskId).changes) {
+            throw new Error(single ? 'Task not found' : `Task ${taskId} not found`)
+          }
+        }
+        database.exec('COMMIT')
+      } catch (error) {
+        database.exec('ROLLBACK')
+        throw error
+      }
+      console.log(single ? id : JSON.stringify(ids))
       break
     }
     case 'defer': {
