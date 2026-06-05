@@ -40,6 +40,18 @@ router.post('/preview', (req, res) => {
     return res.json(itemModel.previewRestore(snapshot.items));
 });
 
+router.post('/compare', (req, res) => {
+    const snapshot = inspectSnapshot(req.body);
+    if (!snapshot.items) return res.status(400).json(snapshot);
+    const current = new Map(itemModel.getAllItems().map(item => [item.id, item]));
+    const desired = new Map(snapshot.items.map(item => [item.id, item]));
+    const added = snapshot.items.filter(item => !current.has(item.id));
+    const removed = [...current.values()].filter(item => !desired.has(item.id));
+    const changed = snapshot.items.filter(item => current.has(item.id) && current.get(item.id).name !== item.name)
+        .map(item => ({ id: item.id, before: current.get(item.id).name, after: item.name }));
+    return res.json({ equal: !added.length && !removed.length && !changed.length, added, removed, changed });
+});
+
 router.post('/restore', (req, res) => {
     const snapshot = inspectSnapshot(req.body);
     if (!snapshot.items) return res.status(400).json(snapshot);
