@@ -144,6 +144,14 @@ for (const entry of ['app.js', 'index.js']) {
         });
         assert.equal((await request(compare, 'POST', [null], 400)).item, 1);
         assert.equal((await request('/api/v1/items')).total, 4);
+        const merge = '/api/v1/inventory/merge';
+        const incoming = { id: 'fresh', name: 'Fresh' };
+        assert.equal((await request(merge, 'POST', [incoming, { id: 1, name: 'Changed' }], 409)).id, 1);
+        assert.equal((await request('/api/v1/items/fresh', 'GET', undefined, 404)).error, 'Item not found');
+        assert.equal((await request(merge, 'POST', [{ id: '8', name: 'Tape' }], 409)).id, '8');
+        assert.deepEqual(await request(merge, 'POST', [seed, incoming]), { added: 1, unchanged: 1 });
+        assert.deepEqual(await request(merge, 'POST', [seed, incoming]), { added: 0, unchanged: 2 });
+        await request('/api/v1/items/fresh', 'DELETE', undefined, 204);
         await request('/api/v1/items/8', 'DELETE', undefined, 204);
         await request('/api/v1/items/9', 'DELETE', undefined, 204);
         assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);

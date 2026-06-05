@@ -51,4 +51,21 @@ const restoreItems = entries => store.change(items => {
     return true;
 });
 
-module.exports = { getAllItems, findItem, addItem, addItems, deleteItem, renameItem, previewRestore, restoreItems };
+const mergeItems = entries => store.change(items => {
+    const added = [];
+    let unchanged = 0;
+    for (const entry of entries) {
+        const existing = find(items, entry.id);
+        if (!existing) {
+            added.push({ ...entry });
+        } else if (existing.id === entry.id && existing.name === entry.name) {
+            unchanged++;
+        } else {
+            return { conflict: entry.id };
+        }
+    }
+    for (const entry of added) items.push(entry);
+    return { added: added.length, unchanged };
+});
+
+module.exports = { getAllItems, findItem, addItem, addItems, deleteItem, renameItem, previewRestore, restoreItems, mergeItems };

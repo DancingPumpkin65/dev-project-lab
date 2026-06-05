@@ -52,6 +52,16 @@ router.post('/compare', (req, res) => {
     return res.json({ equal: !added.length && !removed.length && !changed.length, added, removed, changed });
 });
 
+router.post('/merge', (req, res) => {
+    const snapshot = inspectSnapshot(req.body);
+    if (!snapshot.items) return res.status(400).json(snapshot);
+    const result = itemModel.mergeItems(snapshot.items);
+    if (Object.hasOwn(result, 'conflict')) {
+        return res.status(409).json({ error: 'Snapshot conflicts with an existing item', id: result.conflict });
+    }
+    return res.json(result);
+});
+
 router.post('/restore', (req, res) => {
     const snapshot = inspectSnapshot(req.body);
     if (!snapshot.items) return res.status(400).json(snapshot);
