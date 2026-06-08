@@ -34,4 +34,6 @@ Plane angles support `rad deg turn grad arcmin`. Negative values represent rotat
 
 Frequency supports `Hz kHz MHz GHz rpm`. One revolution per minute represents one cycle per 60 seconds.
 
+Use `--list-json` for a JSON object keyed by measurement family, with the accepted symbols in each family. It uses the same catalog as `--list`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

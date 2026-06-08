@@ -38,6 +38,11 @@ test('CLI lists supported units and rejects extra list arguments', () => {
   assert.match(list.stdout, /^temperature: C F K$/m)
   assert.match(list.stdout, /^data: .*MiB/m)
   assert.equal(run('--list', 'extra').status, 1)
+  const json = run('--list-json')
+  assert.equal(json.status, 0)
+  assert.deepEqual(JSON.parse(json.stdout).temperature, ['C', 'F', 'K'])
+  assert.ok(JSON.parse(json.stdout).speed.includes('km/h'))
+  assert.equal(run('--list-json', '--places=2').status, 1)
 })
 
 test('batch CLI converts in input order and reports invalid values without partial output', () => {

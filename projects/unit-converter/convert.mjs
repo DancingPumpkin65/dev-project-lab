@@ -70,10 +70,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (Math.abs(number) >= 1e21) throw new Error('Value is too large for fixed decimal output')
       return number.toFixed(places)
     }
-    if (args.length === 1 && value === '--list' && places === undefined) {
-      for (const [name, units] of Object.entries({ ...groups, temperature: temperatures })) {
-        console.log(`${name}: ${[...units.keys()].join(' ')}`)
-      }
+    if (args.length === 1 && ['--list', '--list-json'].includes(value) && places === undefined) {
+      const catalog = Object.fromEntries(Object.entries({ ...groups, temperature: temperatures })
+        .map(([name, units]) => [name, [...units.keys()]]))
+      if (value === '--list-json') console.log(JSON.stringify(catalog))
+      else for (const [name, units] of Object.entries(catalog)) console.log(`${name}: ${units.join(' ')}`)
     } else if (args.length === 3 && value === '--batch') {
       const values = JSON.parse(readFileSync(0, 'utf8'))
       convert(0, from, to)
@@ -90,7 +91,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(JSON.stringify(results.map(format)))
     } else {
       if (args.length !== 3 || !value.trim() || value === '--list') {
-        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --batch FROM TO | --mixed) [--places=N]')
+        throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --list-json | --batch FROM TO | --mixed) [--places=N]')
       }
       console.log(format(convert(Number(value), from, to)))
     }
