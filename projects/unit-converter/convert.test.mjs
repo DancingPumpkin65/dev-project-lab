@@ -134,6 +134,17 @@ test('converts frequency measurements', () => {
   assert.throws(() => convert(1, 'Hz', 's'), /same kind/)
 })
 
+test('detailed output keeps units, input values and requested precision', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input })
+  assert.deepEqual(JSON.parse(run(['2', 'km', 'm', '--details', '--places=2']).stdout),
+    { value: 2, from: 'km', to: 'm', result: '2000.00' })
+  const mixed = run(['--mixed', '--places=0', '--details'], '[{"value":2,"from":"min","to":"s"}]')
+  assert.deepEqual(JSON.parse(mixed.stdout), [{ value: 2, from: 'min', to: 's', result: '120' }])
+  assert.equal(run(['--list-json', '--details']).status, 1)
+  assert.equal(run(['1', 'm', 'm', '--details', '--details']).status, 1)
+})
+
 test('rejects incompatible units, nonfinite inputs and overflow', () => {
   assert.throws(() => convert(1, 'km', 'lb'), /same kind/)
   assert.throws(() => convert(1, 'parsec', 'm'), /supported/)
