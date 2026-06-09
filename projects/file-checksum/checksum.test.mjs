@@ -289,6 +289,17 @@ test('fail-fast stops after the first failed file and counts unchecked entries',
   assert.deepEqual(report.files.map(entry => entry.path), ['first missing'])
 })
 
+test('hashes and verifies SHA-512 alongside the SHA-256 default', t => {
+  const file = fixture(t)
+  writeFileSync(file, 'abc')
+  const expected = 'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a' +
+    '2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f'
+  assert.equal(run('hash', file, '--algorithm=sha512').stdout.trim(), expected)
+  assert.equal(run('verify', file, expected, '--algorithm=sha512').stdout.trim(), 'SHA-512 matches')
+  assert.equal(run('verify', file, expected, '--algorithm=sha256').status, 2)
+  assert.equal(run('hash', file, '--algorithm=md5').status, 2)
+})
+
 test('CLI verifies known hashes and distinguishes changes from input errors', t => {
   const file = fixture(t)
   writeFileSync(file, 'abc')

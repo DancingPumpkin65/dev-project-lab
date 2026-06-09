@@ -4,14 +4,23 @@ import { readFile, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, posix, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-async function hashStream(stream) {
-  const hash = createHash('sha256')
+const digestLengths = new Map([['sha256', 64], ['sha512', 128]])
+
+function digestLength(algorithm) {
+  const length = digestLengths.get(algorithm)
+  if (!length) throw new Error('Algorithm must be sha256 or sha512')
+  return length
+}
+
+async function hashStream(stream, algorithm = 'sha256') {
+  const hash = createHash(algorithm)
   for await (const chunk of stream) hash.update(chunk)
   return hash.digest('hex')
 }
 
-export function checksum(file) {
-  return hashStream(createReadStream(file))
+export function checksum(file, algorithm = 'sha256') {
+  digestLength(algorithm)
+  return hashStream(createReadStream(file), algorithm)
 }
 
 function manifestPath(name) {
@@ -64,8 +73,8 @@ export async function snapshot(directory, exclude = []) {
   return excluded.size ? { ...manifest, exclude: [...excluded].sort() } : manifest
 }
 
-function isDigest(value) {
-  return typeof value === 'string' && value.length === 64 && /^[0-9a-f]+$/i.test(value)
+function isDigest(value, algorithm = 'sha256') {
+  return typeof value === 'string' && value.length === digestLength(algorithm) && /^[0-9a-f]+$/i.test(value)
 }
 
 function validateManifest(manifest) {
@@ -256,19 +265,27 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 async function checkSingle(command, file, expected, extra) {
+  const args = [file, expected, ...extra].filter(value => value !== undefined)
+  let algorithm = 'sha256'
+  if (args.at(-1)?.startsWith('--algorithm=')) {
+    algorithm = args.pop().slice('--algorithm='.length)
+    digestLength(algorithm)
+  }
+  ;[file, expected, ...extra] = args
   if (extra.length || !file || !(
     command === 'hash' && expected === undefined ||
-    command === 'verify' && isDigest(expected)
+    command === 'verify' && isDigest(expected, algorithm)
   )) {
     throw new Error('Usage: node checksum.mjs (hash FILE | verify FILE SHA256 | manifest ROOT FILE... | snapshot ROOT [--exclude=PATH]... | verify-manifest ROOT MANIFEST.json | verify-tree ROOT MANIFEST.json | verify-list ROOT CHECKSUMS | compare BEFORE.json AFTER.json [--moves] | export-list MANIFEST.json | import-list CHECKSUMS | duplicates MANIFEST.json | manifest-stats MANIFEST.json)')
   }
-  const actual = file === '-' ? await hashStream(process.stdin) : await checksum(file)
+  const actual = file === '-' ? await hashStream(process.stdin, algorithm) : await checksum(file, algorithm)
+  const label = algorithm === 'sha512' ? 'SHA-512' : 'SHA-256'
   if (command === 'hash') {
     console.log(actual)
   } else if (actual === expected.toLowerCase()) {
-    console.log('SHA-256 matches')
+    console.log(`${label} matches`)
   } else {
-    console.error(`SHA-256 mismatch. Actual: ${actual}`)
+    console.error(`${label} mismatch. Actual: ${actual}`)
     process.exitCode = 1
   }
 }
