@@ -12,7 +12,7 @@ Pass `-` as the input path to `hash` or `verify` to read standard input. The `ha
 
 Exit status indicates success (0), mismatch (1), or invalid arguments or an unreadable file (2).
 
-Run `node projects/file-checksum/checksum.mjs manifest ROOT FILE...` to print a versioned SHA-256 manifest as JSON. Supply file paths relative to `ROOT` using forward slashes. The manifest lists unique paths in sorted order. Redirect the output to save it for later use.
+Run `node projects/file-checksum/checksum.mjs manifest ROOT FILE...` to print a versioned SHA-256 manifest as JSON. Supply file paths relative to `ROOT` using forward slashes. The manifest lists unique paths in sorted order. Append `--algorithm=sha512` to `manifest` or `snapshot` to produce SHA-512 entries. Verification and export read the algorithm from the manifest. When importing or verifying a plain SHA-512 checksum list, pass `--algorithm=sha512`. Manifest comparisons require matching algorithms. Redirect the output to save it for later use.
 
 Use `node projects/file-checksum/checksum.mjs snapshot ROOT` to include every regular file below a directory, including hidden files. A snapshot skips symbolic links and other special files. Append `--exclude=PATH` to omit an exact root-relative file or an entire directory subtree. Repeat the option for multiple exclusions. The snapshot records the exclusion paths. Save the output outside the directory being scanned.
 

@@ -42,13 +42,14 @@ async function resolveManifestFile(root, name) {
   return file
 }
 
-export async function createManifest(directory, names) {
+export async function createManifest(directory, names, algorithm = 'sha256') {
+  digestLength(algorithm)
   const root = await realpath(directory)
   const files = []
   for (const path of [...new Set(names.map(manifestPath))].sort()) {
-    files.push({ path, sha256: await checksum(await resolveManifestFile(root, path)) })
+    files.push({ path, [algorithm]: await checksum(await resolveManifestFile(root, path), algorithm) })
   }
-  return { version: 1, algorithm: 'sha256', files }
+  return { version: 1, algorithm, files }
 }
 
 async function discoverFiles(root, excluded) {
@@ -66,10 +67,10 @@ async function discoverFiles(root, excluded) {
   return files
 }
 
-export async function snapshot(directory, exclude = []) {
+export async function snapshot(directory, exclude = [], algorithm = 'sha256') {
   const root = await realpath(directory)
   const excluded = new Set(exclude.map(manifestPath))
-  const manifest = await createManifest(root, await discoverFiles(root, excluded))
+  const manifest = await createManifest(root, await discoverFiles(root, excluded), algorithm)
   return excluded.size ? { ...manifest, exclude: [...excluded].sort() } : manifest
 }
 
@@ -78,35 +79,37 @@ function isDigest(value, algorithm = 'sha256') {
 }
 
 function validateManifest(manifest) {
-  if (manifest?.version !== 1 || manifest.algorithm !== 'sha256' || !Array.isArray(manifest.files)) {
-    throw new Error('Expected a version 1 SHA-256 manifest')
+  if (manifest?.version !== 1 || !digestLengths.has(manifest.algorithm) || !Array.isArray(manifest.files)) {
+    throw new Error('Expected a version 1 SHA-256 or SHA-512 manifest')
   }
+  const { algorithm } = manifest
   const seen = new Set()
   return manifest.files.map(entry => {
     const path = manifestPath(entry?.path)
-    if (seen.has(path) || !isDigest(entry.sha256)) {
+    if (seen.has(path) || !isDigest(entry[algorithm], algorithm)) {
       throw new Error(`Invalid or duplicate manifest entry: ${JSON.stringify(path)}`)
     }
     seen.add(path)
-    return { path, sha256: entry.sha256.toLowerCase() }
+    return { path, [algorithm]: entry[algorithm].toLowerCase() }
   })
 }
 
 export function formatChecksumList(manifest) {
-  return validateManifest(manifest).map(({ path, sha256 }) =>
-    `${sha256} *${path === '-' ? './-' : path}\n`).join('')
+  return validateManifest(manifest).map(({ path, [manifest.algorithm]: digest }) =>
+    `${digest} *${path === '-' ? './-' : path}\n`).join('')
 }
 
-export function parseChecksumList(text) {
+export function parseChecksumList(text, algorithm = 'sha256') {
+  const length = digestLength(algorithm)
   const files = []
   for (const [index, line] of text.replace(/^\uFEFF/, '').split(/\r?\n/).entries()) {
     if (!line) continue
-    const match = /^([a-f0-9]{64}) [ *](.+)$/i.exec(line)
-    if (!match) throw new Error(`Invalid checksum list record on line ${index + 1}`)
-    const [, sha256, name] = match
-    files.push({ path: name.replace(/^\.\//, ''), sha256 })
+    const match = /^([a-f0-9]+) [ *](.+)$/i.exec(line)
+    if (!match || match[1].length !== length) throw new Error(`Invalid checksum list record on line ${index + 1}`)
+    const [, digest, name] = match
+    files.push({ path: name.replace(/^\.\//, ''), [algorithm]: digest })
   }
-  const manifest = { version: 1, algorithm: 'sha256', files }
+  const manifest = { version: 1, algorithm, files }
   return { ...manifest, files: validateManifest(manifest) }
 }
 
@@ -122,10 +125,10 @@ export async function verifyManifest(directory, manifest, exact = false, options
     unexpected = present.filter(path => !listed.has(path)).sort()
   }
   const results = []
-  for (const { path, sha256 } of files) {
+  for (const { path, [manifest.algorithm]: digest } of files) {
     try {
-      const actual = await checksum(await resolveManifestFile(root, path))
-      results.push(actual === sha256 ? { path, status: 'match' } : { path, status: 'mismatch', actual })
+      const actual = await checksum(await resolveManifestFile(root, path), manifest.algorithm)
+      results.push(actual === digest ? { path, status: 'match' } : { path, status: 'mismatch', actual })
     } catch (error) {
       results.push({ path, status: 'unreadable', error: error.code ?? error.message })
     }
@@ -155,9 +158,9 @@ export function manifestStats(manifest) {
   const files = validateManifest(manifest)
   const digests = new Set()
   const extensions = new Map()
-  for (const { path, sha256 } of files) {
+  for (const { path, [manifest.algorithm]: digest } of files) {
     const extension = posix.extname(path).toLowerCase()
-    digests.add(sha256)
+    digests.add(digest)
     extensions.set(extension, (extensions.get(extension) ?? 0) + 1)
   }
   return {
@@ -170,12 +173,12 @@ export function manifestStats(manifest) {
 
 export function duplicateGroups(manifest) {
   const groups = new Map()
-  for (const { path, sha256 } of validateManifest(manifest)) {
-    if (!groups.has(sha256)) groups.set(sha256, [])
-    groups.get(sha256).push(path)
+  for (const { path, [manifest.algorithm]: digest } of validateManifest(manifest)) {
+    if (!groups.has(digest)) groups.set(digest, [])
+    groups.get(digest).push(path)
   }
-  return [...groups.keys()].sort().filter(sha256 => groups.get(sha256).length > 1)
-    .map(sha256 => ({ sha256, files: groups.get(sha256).sort() }))
+  return [...groups.keys()].sort().filter(digest => groups.get(digest).length > 1)
+    .map(digest => ({ [manifest.algorithm]: digest, files: groups.get(digest).sort() }))
 }
 
 function groupPaths(paths, index) {
@@ -189,9 +192,11 @@ function groupPaths(paths, index) {
 }
 
 export function compareManifests(before, after, detectMoves = false) {
-  const index = manifest => new Map(validateManifest(manifest).map(entry => [entry.path, entry.sha256]))
+  const index = manifest => new Map(validateManifest(manifest)
+    .map(entry => [entry.path, entry[manifest.algorithm]]))
   const previous = index(before)
   const next = index(after)
+  if (before.algorithm !== after.algorithm) throw new Error('Cannot compare manifests using different algorithms')
   const added = []
   const removed = []
   const changed = []
@@ -205,9 +210,11 @@ export function compareManifests(before, after, detectMoves = false) {
     const oldGroups = groupPaths(removed, previous)
     const newGroups = groupPaths(added, next)
     report.possibleMoves = []
-    for (const [sha256, from] of oldGroups) {
-      const to = newGroups.get(sha256)
-      if (from.length === 1 && to?.length === 1) report.possibleMoves.push({ from: from[0], to: to[0], sha256 })
+    for (const [digest, from] of oldGroups) {
+      const to = newGroups.get(digest)
+      if (from.length === 1 && to?.length === 1) {
+        report.possibleMoves.push({ from: from[0], to: to[0], [before.algorithm]: digest })
+      }
     }
   }
   return report
@@ -215,20 +222,29 @@ export function compareManifests(before, after, detectMoves = false) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const [command, file, expected, ...extra] = process.argv.slice(2)
+    const args = process.argv.slice(2)
+    let algorithm = 'sha256'
+    if (args.at(-1)?.startsWith('--algorithm=')) {
+      if (!['hash', 'verify', 'manifest', 'snapshot', 'verify-list', 'import-list'].includes(args[0])) {
+        throw new Error('This command takes its algorithm from the manifest')
+      }
+      algorithm = args.pop().slice('--algorithm='.length)
+      digestLength(algorithm)
+    }
+    const [command, file, expected, ...extra] = args
     if (command === 'manifest' && file && expected !== undefined) {
-      console.log(JSON.stringify(await createManifest(file, [expected, ...extra]), null, 2))
+      console.log(JSON.stringify(await createManifest(file, [expected, ...extra], algorithm), null, 2))
     } else if (command === 'snapshot' && file) {
       const exclusions = (expected === undefined ? [] : [expected, ...extra]).map(option => {
         if (!option.startsWith('--exclude=')) throw new Error('Use --exclude=PATH to omit a file or directory')
         return option.slice('--exclude='.length)
       })
-      console.log(JSON.stringify(await snapshot(file, exclusions), null, 2))
+      console.log(JSON.stringify(await snapshot(file, exclusions, algorithm), null, 2))
     } else if (['verify-manifest', 'verify-tree', 'verify-list'].includes(command) && file && expected &&
         extra.every(option => ['--summary', '--changes-only', '--fail-fast'].includes(option)) &&
         new Set(extra).size === extra.length) {
       const contents = await readFile(expected, 'utf8')
-      const manifest = command === 'verify-list' ? parseChecksumList(contents) : JSON.parse(contents)
+      const manifest = command === 'verify-list' ? parseChecksumList(contents, algorithm) : JSON.parse(contents)
       const report = await verifyManifest(file, manifest, command === 'verify-tree', {
         summary: extra.includes('--summary'),
         changesOnly: extra.includes('--changes-only'),
@@ -240,7 +256,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const manifest = JSON.parse(await readFile(file, 'utf8'))
       process.stdout.write(formatChecksumList(manifest))
     } else if (command === 'import-list' && file && expected === undefined) {
-      const manifest = parseChecksumList(await readFile(file, 'utf8'))
+      const manifest = parseChecksumList(await readFile(file, 'utf8'), algorithm)
       console.log(JSON.stringify(manifest, null, 2))
     } else if (command === 'manifest-stats' && file && expected === undefined) {
       const manifest = JSON.parse(await readFile(file, 'utf8'))
@@ -256,7 +272,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(JSON.stringify(report, null, 2))
       if (!report.equal) process.exitCode = 1
     } else {
-      await checkSingle(command, file, expected, extra)
+      await checkSingle(command, file, expected, extra, algorithm)
     }
   } catch (error) {
     console.error(error.message)
@@ -264,14 +280,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
 }
 
-async function checkSingle(command, file, expected, extra) {
-  const args = [file, expected, ...extra].filter(value => value !== undefined)
-  let algorithm = 'sha256'
-  if (args.at(-1)?.startsWith('--algorithm=')) {
-    algorithm = args.pop().slice('--algorithm='.length)
-    digestLength(algorithm)
-  }
-  ;[file, expected, ...extra] = args
+async function checkSingle(command, file, expected, extra, algorithm) {
   if (extra.length || !file || !(
     command === 'hash' && expected === undefined ||
     command === 'verify' && isDigest(expected, algorithm)
