@@ -101,7 +101,12 @@ function atPointer(value, tokens) {
   return value
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {}, strictLines = false, maxErrors, requiredPaths = [] } = {}) {
+function jsonType(value) {
+  if (value === null) return 'null'
+  return Array.isArray(value) ? 'array' : typeof value
+}
+
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {}, strictLines = false, maxErrors, requiredPaths = [], pathTypes = {} } = {}) {
   if (maxErrors !== undefined && (!collectErrors || !Number.isSafeInteger(maxErrors) || maxErrors < 1)) {
     throw new Error('Error limit requires collection and a positive integer')
   }
@@ -113,7 +118,16 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
     throw new Error('Contract prefixes must map fields to nonempty strings')
   }
   if (!Array.isArray(requiredPaths)) throw new Error('Contract requiredPaths must list JSON Pointers')
+  if (!pathTypes || typeof pathTypes !== 'object' || Array.isArray(pathTypes) ||
+      Object.values(pathTypes).some(type => !jsonTypes.has(type))) {
+    throw new Error('Contract pathTypes must map JSON Pointers to JSON types')
+  }
   const pointers = new Map(requiredPaths.map(pointer => [pointer, pointerTokens(pointer)]))
+  const typedPointers = Object.entries(pathTypes).map(([pointer, type]) => ({
+    pointer, type, tokens: pointerTokens(pointer)
+  }))
+  const roots = [...pointers.values(), ...typedPointers.map(rule => rule.tokens)]
+    .filter(tokens => tokens.length).map(tokens => tokens[0])
   const prefixRules = new Map(Object.entries(prefixes))
   const integerFields = new Set(integers)
   const requiredFields = new Set(required)
@@ -122,7 +136,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
   const lengthRules = sizeConstraint(lengths, 'string length', value => [...value].length, value => typeof value === 'string')
   const arrayRules = sizeConstraint(arraySizes, 'array size', value => value.length, Array.isArray)
   const allowedFields = closed
-    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys(), ...integerFields, ...prefixRules.keys(), ...[...pointers.values()].filter(tokens => tokens.length).map(tokens => tokens[0])])
+    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys(), ...integerFields, ...prefixRules.keys(), ...roots])
     : null
   let records = 0
   let rejected = 0
@@ -173,6 +187,15 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
       }
     }
 
+    for (const { pointer, tokens, type } of typedPointers) {
+      const value = atPointer(row, tokens)
+      if (value !== absent && jsonType(value) !== type) {
+        reject(`path ${JSON.stringify(pointer)} expected ${type}, got ${jsonType(value)}`)
+        if (rejected === maxErrors) break recordsLoop
+        continue recordsLoop
+      }
+    }
+
     const attributes = []
     for (const [name, value] of Object.entries(row)) {
       if (allowedFields && !allowedFields.has(name)) {
@@ -180,9 +203,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
         if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
-      let type = typeof value
-      if (value === null) type = 'null'
-      if (Array.isArray(value)) type = 'array'
+      const type = jsonType(value)
       const expected = expectedTypes.get(name)
       if (expected && expected !== type) {
         reject(`field ${JSON.stringify(name)} expected ${expected}, got ${type}`)
@@ -295,7 +316,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
       const report = await inspect(lines, {
-        required, selected: values.field, expectedTypes, closed: contract.closed, requiredPaths: contract.requiredPaths,
+        required, selected: values.field, expectedTypes, closed: contract.closed, requiredPaths: contract.requiredPaths, pathTypes: contract.pathTypes,
         enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, prefixes: contract.prefixes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats'], strictLines: values['strict-lines'],
         maxErrors: limit === undefined ? undefined : Number(limit)
       })

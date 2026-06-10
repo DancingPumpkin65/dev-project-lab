@@ -226,6 +226,24 @@ test('requires nested paths with array indexes, escaped keys, and own properties
   await assert.rejects(inspect([], { requiredPaths: ['/bad~2key'] }), /Invalid JSON Pointer/)
 })
 
+test('nested type rules validate present paths and integrate with closed contracts', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'jsonl-path-types-'))
+  try {
+    const file = join(dir, 'rules.json')
+    const cli = fileURLToPath(new URL('./inspect.mjs', import.meta.url))
+    const run = input => spawnSync(process.execPath, [cli, '-', '--contract', file], { encoding: 'utf8', input })
+    writeFileSync(file, JSON.stringify({ version: 1, closed: true, requiredPaths: ['/meta'],
+      pathTypes: { '/meta': 'object', '/meta/items/0': 'string' } }))
+    assert.equal(run('{"meta":{}}').status, 0)
+    assert.equal(run('{"meta":{"items":["ok"]}}').status, 0)
+    assert.match(run('{"meta":{"items":[42]}}').stderr, /path "\/meta\/items\/0" expected string, got number/)
+    assert.match(run('{"meta":null}').stderr, /expected object, got null/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  await assert.rejects(inspect([], { pathTypes: { '/x': 'unknown' } }), /must map JSON Pointers/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

@@ -29,6 +29,6 @@ Use `"integers":["id"]` when present values must be whole numbers within JavaScr
 
 Use `"prefixes":{"code":"INV-"}` to require a literal, case-sensitive prefix on a present string.
 
-Use `"requiredPaths":["/meta/items/0/id"]` for nested fields or array entries. Paths use [JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901) escaping (`~1` for slash and `~0` for tilde). Explicit `null` counts as present, and top-level rules retain literal field names.
+Use `"requiredPaths":["/meta/items/0/id"]` for nested fields or array entries. Paths use [JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901) escaping (`~1` for slash and `~0` for tilde). Explicit `null` counts as present, and top-level rules retain literal field names. Set `"pathTypes":{"/meta/items/0/id":"number"}` to validate the type of a present nested value. Combine it with `requiredPaths` when the nested value is mandatory. In closed mode, a nested rule declares its top-level field.
 
 Inspired by the field summaries in [xsv](https://github.com/BurntSushi/xsv). The implementation, sample and tests are original.
