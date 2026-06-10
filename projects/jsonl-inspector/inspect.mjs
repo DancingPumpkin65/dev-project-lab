@@ -81,7 +81,27 @@ async function loadContract(file) {
   return contract
 }
 
-export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {}, strictLines = false, maxErrors } = {}) {
+const absent = Symbol('missing JSON Pointer')
+
+function pointerTokens(pointer) {
+  if (pointer === '') return []
+  if (typeof pointer !== 'string' || !pointer.startsWith('/') || /~(?![01])/.test(pointer)) {
+    throw new Error(`Invalid JSON Pointer ${JSON.stringify(pointer)}`)
+  }
+  return pointer.slice(1).split('/').map(token => token.replaceAll('~1', '/').replaceAll('~0', '~'))
+}
+
+function atPointer(value, tokens) {
+  for (const token of tokens) {
+    if (value === null || typeof value !== 'object' ||
+        (Array.isArray(value) && !/^(0|[1-9][0-9]*)$/.test(token)) ||
+        !Object.hasOwn(value, token)) return absent
+    value = value[token]
+  }
+  return value
+}
+
+export async function inspect(lines, { required = [], selected, expectedTypes = new Map(), closed = false, enums = {}, ranges = {}, collectErrors = false, numericStats = false, lengths, arraySizes, integers = [], prefixes = {}, strictLines = false, maxErrors, requiredPaths = [] } = {}) {
   if (maxErrors !== undefined && (!collectErrors || !Number.isSafeInteger(maxErrors) || maxErrors < 1)) {
     throw new Error('Error limit requires collection and a positive integer')
   }
@@ -92,6 +112,8 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
       Object.values(prefixes).some(prefix => typeof prefix !== 'string' || !prefix)) {
     throw new Error('Contract prefixes must map fields to nonempty strings')
   }
+  if (!Array.isArray(requiredPaths)) throw new Error('Contract requiredPaths must list JSON Pointers')
+  const pointers = new Map(requiredPaths.map(pointer => [pointer, pointerTokens(pointer)]))
   const prefixRules = new Map(Object.entries(prefixes))
   const integerFields = new Set(integers)
   const requiredFields = new Set(required)
@@ -100,7 +122,7 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
   const lengthRules = sizeConstraint(lengths, 'string length', value => [...value].length, value => typeof value === 'string')
   const arrayRules = sizeConstraint(arraySizes, 'array size', value => value.length, Array.isArray)
   const allowedFields = closed
-    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys(), ...integerFields, ...prefixRules.keys()])
+    ? new Set([...requiredFields, ...expectedTypes.keys(), ...choices.keys(), ...boundsByField.keys(), ...lengthRules.keys(), ...arrayRules.keys(), ...integerFields, ...prefixRules.keys(), ...[...pointers.values()].filter(tokens => tokens.length).map(tokens => tokens[0])])
     : null
   let records = 0
   let rejected = 0
@@ -138,6 +160,14 @@ export async function inspect(lines, { required = [], selected, expectedTypes = 
     for (const name of requiredFields) {
       if (!Object.hasOwn(row, name)) {
         reject(`missing required field ${JSON.stringify(name)}`)
+        if (rejected === maxErrors) break recordsLoop
+        continue recordsLoop
+      }
+    }
+
+    for (const [pointer, tokens] of pointers) {
+      if (atPointer(row, tokens) === absent) {
+        reject(`missing required path ${JSON.stringify(pointer)}`)
         if (rejected === maxErrors) break recordsLoop
         continue recordsLoop
       }
@@ -265,7 +295,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const lines = createInterface({ input, crlfDelay: Infinity })
     try {
       const report = await inspect(lines, {
-        required, selected: values.field, expectedTypes, closed: contract.closed,
+        required, selected: values.field, expectedTypes, closed: contract.closed, requiredPaths: contract.requiredPaths,
         enums: contract.enums, ranges: contract.ranges, lengths: contract.lengths, arraySizes: contract.arraySizes, integers: contract.integers, prefixes: contract.prefixes, collectErrors: values['collect-errors'], numericStats: values['numeric-stats'], strictLines: values['strict-lines'],
         maxErrors: limit === undefined ? undefined : Number(limit)
       })

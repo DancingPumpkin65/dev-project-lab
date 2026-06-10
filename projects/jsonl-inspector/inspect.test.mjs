@@ -216,6 +216,16 @@ test('stops consuming records immediately at a configured error limit', async ()
   assert.match(run('--collect-errors', '--max-errors', '0').stderr, /positive integer/)
 })
 
+test('requires nested paths with array indexes, escaped keys, and own properties', async () => {
+  const options = { requiredPaths: ['/meta/items/0/a~1b~0c'], closed: true }
+  assert.equal((await inspect(['{"meta":{"items":[{"a/b~c":null}]}}'], options)).records, 1)
+  for (const [row, pointer] of [['{"meta":null}', '/meta/items'], ['{"list":[1]}', '/list/01'],
+    ['{}', '/__proto__/constructor'], ['{"list":[1]}', '/list/length']]) {
+    await assert.rejects(inspect([row], { requiredPaths: [pointer] }), /missing required path/)
+  }
+  await assert.rejects(inspect([], { requiredPaths: ['/bad~2key'] }), /Invalid JSON Pointer/)
+})
+
 test('CLI reads CRLF files and fails without emitting partial results', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jsonl-inspector-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
