@@ -4,6 +4,19 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('groups daily totals after filtering and includes refunds', () => {
+  const report = summarize([
+    { category: 'Food', amount: '5.00', date: '2026-06-12' },
+    { category: 'Food', amount: '-0.15', date: '2026-06-11' },
+    { category: 'Food', amount: '0.30', date: '2026-06-11' },
+    { category: 'Food', amount: '100.00', date: '2026-06-10' }
+  ], { daily: true, since: '2026-06-11' })
+  assert.deepEqual(report.days, [
+    { day: '2026-06-11', total: '0.15' },
+    { day: '2026-06-12', total: '5.00' }
+  ])
+})
+
 test('adds exact cents, groups categories and includes refunds', () => {
   const rows = [
     { category: ' Food ', amount: '0.10' },
