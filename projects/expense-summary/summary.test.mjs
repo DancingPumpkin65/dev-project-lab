@@ -4,6 +4,23 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('exports quarters across calendar year boundaries', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const input = JSON.stringify([
+    { category: 'Food', amount: '2.00', date: '2026-04-01' },
+    { category: 'Food', amount: '-0.25', date: '2026-03-31' },
+    { category: 'Food', amount: '1.00', date: '2025-12-31' }
+  ])
+  const result = spawnSync(process.execPath, [cli, '--quarterly', '--daily', '--output-format', 'csv', '-'], { input, encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(result.stdout.split('\r\n').filter(line => line.startsWith('quarter,')), [
+    'quarter,2025-Q4,1.00,,',
+    'quarter,2026-Q1,-0.25,,',
+    'quarter,2026-Q2,2.00,,'
+  ])
+  assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
+})
+
 test('groups daily totals after filtering and includes refunds', () => {
   const report = summarize([
     { category: 'Food', amount: '5.00', date: '2026-06-12' },

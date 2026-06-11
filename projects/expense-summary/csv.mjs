@@ -29,6 +29,9 @@ export function formatExpenseReport(report) {
   for (const { day, total } of report.days ?? []) {
     rows.push(['day', day, total, currency, ''])
   }
+  for (const { quarter, total } of report.quarters ?? []) {
+    rows.push(['quarter', quarter, total, currency, ''])
+  }
   if (report.breakdown) {
     rows.push(['breakdown', 'Charges', report.breakdown.charges, currency, ''])
     rows.push(['breakdown', 'Refunds', report.breakdown.refunds, currency, ''])
