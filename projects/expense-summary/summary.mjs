@@ -60,7 +60,7 @@ function mondayOf(value) {
   return date.toISOString().split('T')[0]
 }
 
-export function summarize(rows, { since, until, category: requested = [], 'exclude-category': excluded = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
+export function summarize(rows, { since, until, category: requested = [], 'exclude-category': excluded = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, 'min-amount': minAmount, 'max-amount': maxAmount, budget, breakdown = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
   if (!['name', 'total'].includes(sort)) throw new Error('Category sort must be name or total')
   const limit = top === undefined ? Infinity : Number(top)
   if (top !== undefined && (!/^[1-9][0-9]*$/.test(String(top)) || !Number.isSafeInteger(limit))) {
@@ -76,6 +76,17 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
   if (since && until && since > until) throw new Error('Start date must be on or before end date')
   if (budget !== undefined && (typeof budget !== 'string' || !/^\d+\.\d{2}$/.test(budget))) {
     throw new Error('Budget must be a nonnegative decimal amount with two places')
+  }
+  const amountBounds = [minAmount, maxAmount].map(bound => {
+    if (bound === undefined) return undefined
+    if (typeof bound !== 'string' || !/^-?\d+\.\d{2}$/.test(bound)) {
+      throw new Error('Amount bounds must be decimal amounts with two places')
+    }
+    return BigInt(bound.replace('.', ''))
+  })
+  const [minimum, maximum] = amountBounds
+  if (minimum !== undefined && maximum !== undefined && minimum > maximum) {
+    throw new Error('Minimum amount must be on or below maximum amount')
   }
   const categoryBudgets = parseCategoryBudgets(budgetRules)
   let total = 0n
@@ -111,6 +122,7 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
     }
     if (excludedCategories.has(category) || (selected.size && !selected.has(category))) continue
     const cents = BigInt(amount.replace('.', ''))
+    if ((minimum !== undefined && cents < minimum) || (maximum !== undefined && cents > maximum)) continue
     total += cents
     if (cents < 0n) refunds -= cents
     else charges += cents
@@ -207,6 +219,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         yearly: { type: 'boolean' },
         quarterly: { type: 'boolean' },
         daily: { type: 'boolean' },
+        'min-amount': { type: 'string' },
+        'max-amount': { type: 'string' },
         budget: { type: 'string' },
         'category-budget': { type: 'string', multiple: true },
         'input-format': { type: 'string' },
@@ -218,7 +232,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--min-amount AMOUNT] [--max-amount AMOUNT] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
     }
     const output = values['output-format'] ?? 'json'
     if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')

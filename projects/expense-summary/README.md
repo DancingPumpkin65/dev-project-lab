@@ -15,7 +15,7 @@ Add a `date` in `YYYY-MM-DD` format to each record before using `--since DATE` o
 
 Use `--category NAME` to include only an exact category name. Repeat the option to include several categories. Matching is case-sensitive and ignores leading and trailing spaces.
 
-Repeat `--exclude-category NAME` to omit categories even when they appear in a `--category` filter. Exclusions apply to totals and budgets.
+Repeat `--exclude-category NAME` to omit categories even when they appear in a `--category` filter. Exclusions apply to totals and budgets. Use `--min-amount` and `--max-amount` to restrict individual transactions to an inclusive signed amount range. For example, `--max-amount=-0.01` reports only refunds.
 
 Use `--budget AMOUNT` to compare the filtered total against a nonnegative amount with two decimal places. The report includes the limit, remaining balance, and whether expenses exceeded the limit. Repeat `--category-budget NAME=AMOUNT` to report an exact balance for each named category. Category budgets use all matching expenses before the display limit and report zero spending for absent categories.
 
