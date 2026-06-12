@@ -60,14 +60,15 @@ function mondayOf(value) {
   return date.toISOString().split('T')[0]
 }
 
-export function summarize(rows, { since, until, category: requested = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
+export function summarize(rows, { since, until, category: requested = [], 'exclude-category': excluded = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, budget, breakdown = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
   if (!['name', 'total'].includes(sort)) throw new Error('Category sort must be name or total')
   const limit = top === undefined ? Infinity : Number(top)
   if (top !== undefined && (!/^[1-9][0-9]*$/.test(String(top)) || !Number.isSafeInteger(limit))) {
     throw new Error('Top category count must be a positive integer')
   }
   const selected = new Set(requested.map(name => name.trim()))
-  if (selected.has('')) throw new Error('Category filters cannot be blank')
+  const excludedCategories = new Set(excluded.map(name => name.trim()))
+  if (selected.has('') || excludedCategories.has('')) throw new Error('Category filters cannot be blank')
   if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
   if ((since !== undefined && !isDate(since)) || (until !== undefined && !isDate(until))) {
     throw new Error('Expected a valid YYYY-MM-DD date')
@@ -108,7 +109,7 @@ export function summarize(rows, { since, until, category: requested = [], monthl
       if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for this report`)
       if ((since && row.date < since) || (until && row.date > until)) continue
     }
-    if (selected.size && !selected.has(category)) continue
+    if (excludedCategories.has(category) || (selected.size && !selected.has(category))) continue
     const cents = BigInt(amount.replace('.', ''))
     total += cents
     if (cents < 0n) refunds -= cents
@@ -200,6 +201,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         since: { type: 'string' },
         until: { type: 'string' },
         category: { type: 'string', multiple: true },
+        'exclude-category': { type: 'string', multiple: true },
         monthly: { type: 'boolean' },
         weekly: { type: 'boolean' },
         yearly: { type: 'boolean' },
@@ -216,7 +218,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--output-format json|csv] (FILE | -)...')
     }
     const output = values['output-format'] ?? 'json'
     if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')

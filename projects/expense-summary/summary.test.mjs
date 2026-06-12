@@ -21,6 +21,17 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('applies category exclusions before computing totals and budgets', () => {
+  const report = summarize([
+    { category: 'Food', amount: '3.00' },
+    { category: 'Transit', amount: '2.00' },
+    { category: 'Bills', amount: '8.00' }
+  ], { category: ['Food', 'Transit'], 'exclude-category': [' Transit '], budget: '4.00' })
+  assert.deepEqual(report.categories, [{ category: 'Food', total: '3.00' }])
+  assert.equal(report.budget.remaining, '1.00')
+  assert.throws(() => summarize([], { 'exclude-category': [' '] }), /cannot be blank/)
+})
+
 test('groups daily totals after filtering and includes refunds', () => {
   const report = summarize([
     { category: 'Food', amount: '5.00', date: '2026-06-12' },
