@@ -21,6 +21,17 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('ranks by exact unrounded averages even when displayed amounts tie', () => {
+  const rows = [
+    { category: 'A', amount: '1.00' },
+    { category: 'Z', amount: '1.00' },
+    { category: 'Z', amount: '1.00' },
+    { category: 'Z', amount: '1.01' }
+  ]
+  assert.deepEqual(summarize(rows, { 'sort-categories': 'average', 'category-average': true, top: '1' }).categories,
+    [{ category: 'Z', total: '3.01', average: '1.00' }])
+})
+
 test('calculates category medians independently of the overall median', () => {
   const rows = [
     { category: 'Food', amount: '9.01' },
