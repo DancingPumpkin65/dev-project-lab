@@ -26,6 +26,10 @@ export function formatExpenseReport(report) {
     if (report.omittedCategories.transactions !== undefined) {
       rows.push(['omitted-count', 'Transactions', report.omittedCategories.transactions, '', ''])
     }
+    if (report.omittedCategories.charges !== undefined) {
+      rows.push(['omitted-charges', 'Charges', report.omittedCategories.charges, currency, ''])
+      rows.push(['omitted-refunds', 'Refunds', report.omittedCategories.refunds, currency, ''])
+    }
     rows.push(['omitted', `${report.omittedCategories.count} categories`, report.omittedCategories.total, currency, ''])
   }
   for (const { month, total } of report.months ?? []) {

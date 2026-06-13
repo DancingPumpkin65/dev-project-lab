@@ -21,6 +21,22 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('reconciles omitted gross spending and refunds in JSON and CSV', () => {
+  const rows = [
+    { category: 'Food', amount: '8.00' },
+    { category: 'Transit', amount: '2.00' },
+    { category: 'Transit', amount: '-3.00' }
+  ]
+  const report = summarize(rows, { 'category-breakdown': true, top: '1' })
+  assert.deepEqual(report.omittedCategories, { count: 1, total: '-1.00', charges: '2.00', refunds: '3.00' })
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '--category-breakdown', '--top', '1', '--output-format', 'csv', '-'],
+    { input: JSON.stringify(rows), encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.ok(result.stdout.includes('omitted-charges,Charges,2.00,,'))
+  assert.ok(result.stdout.includes('omitted-refunds,Refunds,3.00,,'))
+})
+
 test('accounts for omitted transactions when category counts are requested', () => {
   const rows = [
     { category: 'Food', amount: '8.00' },
