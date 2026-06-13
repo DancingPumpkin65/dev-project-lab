@@ -23,6 +23,9 @@ export function formatExpenseReport(report) {
     if (median !== undefined) rows.push(['category-median', label, median, currency, ''])
   }
   if (report.omittedCategories?.count) {
+    if (report.omittedCategories.transactions !== undefined) {
+      rows.push(['omitted-count', 'Transactions', report.omittedCategories.transactions, '', ''])
+    }
     rows.push(['omitted', `${report.omittedCategories.count} categories`, report.omittedCategories.total, currency, ''])
   }
   for (const { month, total } of report.months ?? []) {

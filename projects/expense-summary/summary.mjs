@@ -238,7 +238,8 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
   if (top !== undefined) {
     const omitted = orderedCategories.slice(limit)
     report.omittedCategories = { count: omitted.length,
-      total: decimal(omitted.reduce((sum, name) => sum + categories.get(name), 0n)) }
+      total: decimal(omitted.reduce((sum, name) => sum + categories.get(name), 0n)),
+      ...(categoryCounts && { transactions: omitted.reduce((sum, name) => sum + countsByCategory.get(name), 0) }) }
   }
   if (range) {
     report.range = smallest === undefined ? null : { min: decimal(smallest), max: decimal(largest) }

@@ -21,6 +21,17 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('accounts for omitted transactions when category counts are requested', () => {
+  const rows = [
+    { category: 'Food', amount: '8.00' },
+    { category: 'Transit', amount: '2.00' },
+    { category: 'Transit', amount: '-0.50' }
+  ]
+  const report = summarize(rows, { 'category-counts': true, top: '1' })
+  assert.deepEqual(report.omittedCategories, { count: 1, total: '1.50', transactions: 2 })
+  assert.equal(summarize(rows, { 'category-counts': true, top: '2' }).omittedCategories.transactions, 0)
+})
+
 test('ranks gross charges separately from net expense totals', () => {
   const rows = [
     { category: 'Food', amount: '12.00' },
