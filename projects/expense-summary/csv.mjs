@@ -42,6 +42,7 @@ export function formatExpenseReport(report) {
     rows.push(['range', 'Maximum', report.range?.max ?? '', currency, ''])
   }
   if (report.average !== undefined) rows.push(['average', 'Net per transaction', report.average ?? '', currency, ''])
+  if (report.median !== undefined) rows.push(['median', 'Transaction amount', report.median ?? '', currency, ''])
   for (const [label, count] of Object.entries(report.counts ?? {})) {
     rows.push(['count', label, count, '', ''])
   }

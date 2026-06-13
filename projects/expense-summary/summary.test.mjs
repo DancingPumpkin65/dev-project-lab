@@ -66,6 +66,13 @@ test('includes filtered transaction counts for categories shown in the report', 
     [{ category: 'Food', total: '3.00', count: 2 }])
 })
 
+test('reports medians for odd, even and empty selections', () => {
+  const rows = ['9007199254740992.02', '-1.01', '0.00', '-3.00'].map(amount => ({ category: 'Food', amount }))
+  assert.equal(summarize(rows, { median: true }).median, '-0.51')
+  assert.equal(summarize(rows, { median: true, 'max-amount': '0.00' }).median, '-1.01')
+  assert.equal(summarize(rows, { median: true, category: ['Other'] }).median, null)
+})
+
 test('reports the signed amount range and handles empty results', () => {
   const rows = ['15.00', '2.00', '-0.01'].map(amount => ({ category: 'Food', amount }))
   assert.deepEqual(summarize(rows, { range: true }).range, { min: '-0.01', max: '15.00' })
