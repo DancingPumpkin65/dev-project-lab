@@ -32,6 +32,9 @@ export function formatExpenseReport(report) {
   for (const { quarter, total } of report.quarters ?? []) {
     rows.push(['quarter', quarter, total, currency, ''])
   }
+  for (const [label, count] of Object.entries(report.counts ?? {})) {
+    rows.push(['count', label, count, '', ''])
+  }
   if (report.breakdown) {
     rows.push(['breakdown', 'Charges', report.breakdown.charges, currency, ''])
     rows.push(['breakdown', 'Refunds', report.breakdown.refunds, currency, ''])

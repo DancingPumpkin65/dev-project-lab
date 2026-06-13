@@ -21,6 +21,13 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('counts charges, refunds and zero entries after applying filters', () => {
+  const rows = ['4.00', '-2.00', '0.00', '-9.00'].map(amount => ({ category: 'Food', amount }))
+  const report = summarize(rows, { counts: true, 'min-amount': '-2.00' })
+  assert.deepEqual(report.counts, { total: 3, charges: 1, refunds: 1, zero: 1 })
+  assert.equal(summarize(rows).counts, undefined)
+})
+
 test('filters signed amounts inclusively with exact cents', () => {
   const rows = ['-1.01', '-1.00', '0.00', '1.00', '1.01'].map(amount => ({ category: 'Food', amount }))
   assert.deepEqual(summarize(rows, {
