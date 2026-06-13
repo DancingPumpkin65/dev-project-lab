@@ -21,6 +21,17 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('calculates category medians independently of the overall median', () => {
+  const rows = [
+    { category: 'Food', amount: '9.01' },
+    { category: 'Food', amount: '0.00' },
+    { category: 'Transit', amount: '2.00' }
+  ]
+  const report = summarize(rows, { median: true, 'category-median': true })
+  assert.equal(report.median, '2.00')
+  assert.deepEqual(report.categories.map(row => row.median), ['4.51', '2.00'])
+})
+
 test('reports filtered signed transaction ranges by category', () => {
   const rows = [
     { category: 'Food', amount: '2.00' },
