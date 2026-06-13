@@ -21,6 +21,18 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('shows gross charges and refund magnitudes for mixed and refund-only categories', () => {
+  const rows = [
+    { category: 'Food', amount: '4.00' },
+    { category: 'Food', amount: '-1.00' },
+    { category: 'Transit', amount: '-3.00' }
+  ]
+  assert.deepEqual(summarize(rows, { 'category-breakdown': true }).categories, [
+    { category: 'Food', total: '3.00', charges: '4.00', refunds: '1.00' },
+    { category: 'Transit', total: '-3.00', charges: '0.00', refunds: '3.00' }
+  ])
+})
+
 test('reports a rounded average per displayed category', () => {
   const rows = [
     { category: 'Food', amount: '1.01' },

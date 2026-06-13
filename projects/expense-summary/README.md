@@ -21,7 +21,7 @@ Use `--budget AMOUNT` to compare the filtered total against a nonnegative amount
 
 Use `--output-format csv` to emit the report as rows with section, label, amount, currency, and exceeded columns. Category labels that may be interpreted as formulas are prefixed with an apostrophe. Import the amount column as text if your spreadsheet must preserve precision for very large values.
 
-Use `--category-counts` to include the number of matching transactions for each displayed category. Use `--category-average` to include the average net amount per transaction, rounded using the same rule as `--average`.
+Use `--category-counts` to include the number of matching transactions for each displayed category. Use `--category-average` to include the average net amount per transaction, rounded using the same rule as `--average`. Use `--category-breakdown` to show gross charges and refund magnitudes alongside each category’s net total.
 
 Use `--sort-categories total` to rank categories by exact net spending, largest first. Use `--sort-categories count` to rank by transaction frequency. Equal totals or counts stay in name order. Use `--top N` to keep the N highest-ranked categories, ranked by spending unless count order is selected. The report separately accounts for omitted categories, and the grand total and budget still use every matching expense.
 
