@@ -11,13 +11,15 @@ export function formatExpenseReport(report) {
   const rows = [['section', 'label', 'amount', 'currency', 'exceeded']]
   const currency = report.currency ?? ''
   rows.push(['total', 'Net', report.total, currency, ''])
-  for (const { category, total, count, average, charges, refunds } of report.categories) {
+  for (const { category, total, count, average, charges, refunds, min, max } of report.categories) {
     const label = spreadsheetLabel(category)
     rows.push(['category', label, total, currency, ''])
     if (count !== undefined) rows.push(['category-count', label, count, '', ''])
     if (average !== undefined) rows.push(['category-average', label, average, currency, ''])
     if (charges !== undefined) rows.push(['category-charges', label, charges, currency, ''])
     if (refunds !== undefined) rows.push(['category-refunds', label, refunds, currency, ''])
+    if (min !== undefined) rows.push(['category-min', label, min, currency, ''])
+    if (max !== undefined) rows.push(['category-max', label, max, currency, ''])
   }
   if (report.omittedCategories?.count) {
     rows.push(['omitted', `${report.omittedCategories.count} categories`, report.omittedCategories.total, currency, ''])

@@ -21,6 +21,19 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('reports filtered signed transaction ranges by category', () => {
+  const rows = [
+    { category: 'Food', amount: '2.00' },
+    { category: 'Food', amount: '-1.00' },
+    { category: 'Food', amount: '20.00' },
+    { category: 'Transit', amount: '3.00' }
+  ]
+  assert.deepEqual(summarize(rows, { 'category-range': true, 'max-amount': '10.00' }).categories, [
+    { category: 'Food', total: '1.00', min: '-1.00', max: '2.00' },
+    { category: 'Transit', total: '3.00', min: '3.00', max: '3.00' }
+  ])
+})
+
 test('shows gross charges and refund magnitudes for mixed and refund-only categories', () => {
   const rows = [
     { category: 'Food', amount: '4.00' },
