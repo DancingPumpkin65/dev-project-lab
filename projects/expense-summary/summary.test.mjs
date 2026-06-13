@@ -21,6 +21,17 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('ranks gross charges separately from net expense totals', () => {
+  const rows = [
+    { category: 'Food', amount: '12.00' },
+    { category: 'Food', amount: '-11.00' },
+    { category: 'Transit', amount: '2.00' }
+  ]
+  const report = summarize(rows, { 'sort-categories': 'charges', top: '1' })
+  assert.deepEqual(report.categories, [{ category: 'Food', total: '1.00' }])
+  assert.equal(report.omittedCategories.total, '2.00')
+})
+
 test('ranks by exact unrounded averages even when displayed amounts tie', () => {
   const rows = [
     { category: 'A', amount: '1.00' },

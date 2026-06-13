@@ -77,7 +77,7 @@ function mondayOf(value) {
 }
 
 export function summarize(rows, { since, until, category: requested = [], 'exclude-category': excluded = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, 'min-amount': minAmount, 'max-amount': maxAmount, budget, breakdown = false, counts = false, 'category-counts': categoryCounts = false, 'category-average': categoryAverage = false, 'category-breakdown': categoryBreakdown = false, 'category-range': categoryRange = false, 'category-median': categoryMedian = false, average = false, median = false, range = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
-  if (!['name', 'total', 'count', 'average'].includes(sort)) throw new Error('Category sort must be name, total, count or average')
+  if (!['name', 'total', 'count', 'average', 'charges'].includes(sort)) throw new Error('Category sort must be name, total, count, average or charges')
   const limit = top === undefined ? Infinity : Number(top)
   if (top !== undefined && (!/^[1-9][0-9]*$/.test(String(top)) || !Number.isSafeInteger(limit))) {
     throw new Error('Top category count must be a positive integer')
@@ -158,7 +158,7 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
     transactions++
     if (cents < 0n) {
       refunds -= cents
-      if (categoryBreakdown) refundsByCategory.set(category, (refundsByCategory.get(category) ?? 0n) - cents)
+      if (categoryBreakdown || sort === 'charges') refundsByCategory.set(category, (refundsByCategory.get(category) ?? 0n) - cents)
       refundTransactions++
     } else {
       charges += cents
@@ -209,8 +209,11 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
         - categories.get(left) * BigInt(countsByCategory.get(right))
       return difference > 0n ? 1 : difference < 0n ? -1 : 0
     })
-  } else if (sort === 'total' || top !== undefined) orderedCategories.sort((left, right) => {
-    const difference = categories.get(right) - categories.get(left)
+  } else if (sort === 'total' || sort === 'charges' || top !== undefined) orderedCategories.sort((left, right) => {
+    const gross = sort === 'charges'
+    const rightTotal = categories.get(right) + (gross ? refundsByCategory.get(right) ?? 0n : 0n)
+    const leftTotal = categories.get(left) + (gross ? refundsByCategory.get(left) ?? 0n : 0n)
+    const difference = rightTotal - leftTotal
     return difference > 0n ? 1 : difference < 0n ? -1 : 0
   })
   const report = {
@@ -320,7 +323,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--min-amount AMOUNT] [--max-amount AMOUNT] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--counts] [--category-counts] [--category-average] [--category-breakdown] [--category-range] [--category-median] [--average] [--median] [--range] [--sort-categories name|total|count|average] [--top N] [--output-format json|csv] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--min-amount AMOUNT] [--max-amount AMOUNT] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--counts] [--category-counts] [--category-average] [--category-breakdown] [--category-range] [--category-median] [--average] [--median] [--range] [--sort-categories name|total|count|average|charges] [--top N] [--output-format json|csv] (FILE | -)...')
     }
     const output = values['output-format'] ?? 'json'
     if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')
