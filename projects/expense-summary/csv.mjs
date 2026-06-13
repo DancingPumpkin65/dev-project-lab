@@ -32,6 +32,7 @@ export function formatExpenseReport(report) {
   for (const { quarter, total } of report.quarters ?? []) {
     rows.push(['quarter', quarter, total, currency, ''])
   }
+  if (report.average !== undefined) rows.push(['average', 'Net per transaction', report.average ?? '', currency, ''])
   for (const [label, count] of Object.entries(report.counts ?? {})) {
     rows.push(['count', label, count, '', ''])
   }

@@ -21,6 +21,14 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('rounds average net spending to cents with ties away from zero', () => {
+  const rows = ['-1.01', '0.00'].map(amount => ({ category: 'Food', amount }))
+  assert.equal(summarize(rows, { average: true }).average, '-0.51')
+  assert.equal(summarize(rows, { average: true, 'min-amount': '0.01' }).average, null)
+  const large = ['9007199254740992.01', '9007199254740992.02'].map(amount => ({ category: 'Food', amount }))
+  assert.equal(summarize(large, { average: true }).average, '9007199254740992.02')
+})
+
 test('counts charges, refunds and zero entries after applying filters', () => {
   const rows = ['4.00', '-2.00', '0.00', '-9.00'].map(amount => ({ category: 'Food', amount }))
   const report = summarize(rows, { counts: true, 'min-amount': '-2.00' })
