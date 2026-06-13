@@ -21,6 +21,13 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('reports the signed amount range and handles empty results', () => {
+  const rows = ['15.00', '2.00', '-0.01'].map(amount => ({ category: 'Food', amount }))
+  assert.deepEqual(summarize(rows, { range: true }).range, { min: '-0.01', max: '15.00' })
+  assert.deepEqual(summarize(rows, { range: true, 'min-amount': '10.00' }).range, { min: '15.00', max: '15.00' })
+  assert.equal(summarize(rows, { range: true, category: ['Other'] }).range, null)
+})
+
 test('rounds average net spending to cents with ties away from zero', () => {
   const rows = ['-1.01', '0.00'].map(amount => ({ category: 'Food', amount }))
   assert.equal(summarize(rows, { average: true }).average, '-0.51')
