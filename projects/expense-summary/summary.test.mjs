@@ -21,6 +21,16 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('reports a rounded average per displayed category', () => {
+  const rows = [
+    { category: 'Food', amount: '1.01' },
+    { category: 'Food', amount: '0.00' },
+    { category: 'Transit', amount: '99.00' }
+  ]
+  assert.deepEqual(summarize(rows, { 'category-average': true, category: ['Food'] }).categories,
+    [{ category: 'Food', total: '1.01', average: '0.51' }])
+})
+
 test('ranks categories by count with names as the tiebreaker', () => {
   const rows = [
     { category: 'Transit', amount: '5.00' },

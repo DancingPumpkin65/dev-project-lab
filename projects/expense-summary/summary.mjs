@@ -34,6 +34,14 @@ function decimal(cents) {
   return (cents < 0n ? '-' : '') + digits.slice(0, -2) + '.' + digits.slice(-2)
 }
 
+function averageAmount(total, count) {
+  if (count === 0) return null
+  const divisor = BigInt(count)
+  const magnitude = total < 0n ? -total : total
+  const rounded = (magnitude + divisor / 2n) / divisor
+  return decimal(total < 0n ? -rounded : rounded)
+}
+
 function isDate(value) {
   if (typeof value !== 'string' || value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T00:00:00Z')
@@ -60,7 +68,7 @@ function mondayOf(value) {
   return date.toISOString().split('T')[0]
 }
 
-export function summarize(rows, { since, until, category: requested = [], 'exclude-category': excluded = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, 'min-amount': minAmount, 'max-amount': maxAmount, budget, breakdown = false, counts = false, 'category-counts': categoryCounts = false, average = false, range = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
+export function summarize(rows, { since, until, category: requested = [], 'exclude-category': excluded = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, 'min-amount': minAmount, 'max-amount': maxAmount, budget, breakdown = false, counts = false, 'category-counts': categoryCounts = false, 'category-average': categoryAverage = false, average = false, range = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
   if (!['name', 'total', 'count'].includes(sort)) throw new Error('Category sort must be name, total or count')
   const limit = top === undefined ? Infinity : Number(top)
   if (top !== undefined && (!/^[1-9][0-9]*$/.test(String(top)) || !Number.isSafeInteger(limit))) {
@@ -143,7 +151,7 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
       if (cents > 0n) chargeTransactions++
     }
     categories.set(category, (categories.get(category) ?? 0n) + cents)
-    if (categoryCounts || sort === 'count') countsByCategory.set(category, (countsByCategory.get(category) ?? 0) + 1)
+    if (categoryCounts || categoryAverage || sort === 'count') countsByCategory.set(category, (countsByCategory.get(category) ?? 0) + 1)
     if (monthly) {
       const month = row.date.slice(0, 7)
       months.set(month, (months.get(month) ?? 0n) + cents)
@@ -179,7 +187,8 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
     categories: orderedCategories.slice(0, limit).map(category => ({
       category,
       total: decimal(categories.get(category)),
-      ...(categoryCounts && { count: countsByCategory.get(category) })
+      ...(categoryCounts && { count: countsByCategory.get(category) }),
+      ...(categoryAverage && { average: averageAmount(categories.get(category), countsByCategory.get(category)) })
     }))
   }
   if (top !== undefined) {
@@ -190,12 +199,7 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
   if (range) {
     report.range = smallest === undefined ? null : { min: decimal(smallest), max: decimal(largest) }
   }
-  if (average) {
-    const divisor = BigInt(transactions)
-    const magnitude = total < 0n ? -total : total
-    const rounded = divisor ? (magnitude + divisor / 2n) / divisor : 0n
-    report.average = divisor ? decimal(total < 0n ? -rounded : rounded) : null
-  }
+  if (average) report.average = averageAmount(total, transactions)
   if (counts) {
     report.counts = { total: transactions, charges: chargeTransactions, refunds: refundTransactions,
       zero: transactions - chargeTransactions - refundTransactions }
@@ -260,6 +264,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         breakdown: { type: 'boolean' },
         counts: { type: 'boolean' },
         'category-counts': { type: 'boolean' },
+        'category-average': { type: 'boolean' },
         average: { type: 'boolean' },
         range: { type: 'boolean' },
         'sort-categories': { type: 'string' },
@@ -269,7 +274,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--min-amount AMOUNT] [--max-amount AMOUNT] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--counts] [--category-counts] [--average] [--range] [--sort-categories name|total|count] [--top N] [--output-format json|csv] (FILE | -)...')
+      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--min-amount AMOUNT] [--max-amount AMOUNT] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--counts] [--category-counts] [--category-average] [--average] [--range] [--sort-categories name|total|count] [--top N] [--output-format json|csv] (FILE | -)...')
     }
     const output = values['output-format'] ?? 'json'
     if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')
