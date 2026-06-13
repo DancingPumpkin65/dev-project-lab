@@ -11,8 +11,10 @@ export function formatExpenseReport(report) {
   const rows = [['section', 'label', 'amount', 'currency', 'exceeded']]
   const currency = report.currency ?? ''
   rows.push(['total', 'Net', report.total, currency, ''])
-  for (const { category, total } of report.categories) {
-    rows.push(['category', spreadsheetLabel(category), total, currency, ''])
+  for (const { category, total, count } of report.categories) {
+    const label = spreadsheetLabel(category)
+    rows.push(['category', label, total, currency, ''])
+    if (count !== undefined) rows.push(['category-count', label, count, '', ''])
   }
   if (report.omittedCategories?.count) {
     rows.push(['omitted', `${report.omittedCategories.count} categories`, report.omittedCategories.total, currency, ''])

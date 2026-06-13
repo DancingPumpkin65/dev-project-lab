@@ -21,6 +21,17 @@ test('exports quarters across calendar year boundaries', () => {
   assert.match(result.stdout, /day,2026-03-31,-0\.25,,/)
 })
 
+test('includes filtered transaction counts for categories shown in the report', () => {
+  const rows = [
+    { category: 'Food', amount: '4.00' },
+    { category: 'Food', amount: '-1.00' },
+    { category: 'Food', amount: '-9.00' },
+    { category: 'Transit', amount: '2.00' }
+  ]
+  assert.deepEqual(summarize(rows, { 'category-counts': true, 'min-amount': '-1.00', top: '1' }).categories,
+    [{ category: 'Food', total: '3.00', count: 2 }])
+})
+
 test('reports the signed amount range and handles empty results', () => {
   const rows = ['15.00', '2.00', '-0.01'].map(amount => ({ category: 'Food', amount }))
   assert.deepEqual(summarize(rows, { range: true }).range, { min: '-0.01', max: '15.00' })
