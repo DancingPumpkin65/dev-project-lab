@@ -23,7 +23,7 @@ Use `--output-format csv` to emit the report as rows with section, label, amount
 
 Use `--category-counts` to include the number of matching transactions for each displayed category.
 
-Use `--sort-categories total` to rank categories by exact net spending, largest first. Equal totals stay in name order. Use `--top N` to show the N largest categories. The report separately accounts for omitted categories, and the grand total and budget still use every matching expense.
+Use `--sort-categories total` to rank categories by exact net spending, largest first. Use `--sort-categories count` to rank by transaction frequency. Equal totals or counts stay in name order. Use `--top N` to keep the N highest-ranked categories, ranked by spending unless count order is selected. The report separately accounts for omitted categories, and the grand total and budget still use every matching expense.
 
 Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
 
