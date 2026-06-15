@@ -21,6 +21,8 @@ Repeat `--exclude-category NAME` to omit categories even when they appear in a `
 
 Use `--budget AMOUNT` to compare the filtered total against a nonnegative amount with two decimal places. The report includes the limit, remaining balance, and whether expenses exceeded the limit. Repeat `--category-budget NAME=AMOUNT` to report an exact balance for each named category. Category budgets use all matching expenses before the display limit and report zero spending for absent categories.
 
+Use `--output-format jsonl` to write the entire report as one compact JSON record on a single line. Multiple invocations can append records to the same file.
+
 Use `--output-format csv` to emit the report as rows with section, label, amount, currency, and exceeded columns. Category labels that may be interpreted as formulas are prefixed with an apostrophe. Import the amount column as text if your spreadsheet must preserve precision for very large values.
 
 Use `--category-counts` to include the number of matching transactions for each displayed category. Use `--category-average` to include the average net amount per transaction, rounded using the same rule as `--average`. Use `--category-breakdown` to show gross charges and refund magnitudes alongside each category’s net total. Use `--category-range` to include the smallest and largest matching transaction amounts within each displayed category. Use `--category-median` to show the middle matching amount within each category.

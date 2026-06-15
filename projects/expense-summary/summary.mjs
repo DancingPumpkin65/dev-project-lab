@@ -301,7 +301,7 @@ const help = `${usage}
 
 Input and output
   --input-format json|jsonl|csv   Read a JSON array, JSON Lines, or CSV (default: json)
-  --output-format json|csv       Select the report format (default: json)
+  --output-format json|jsonl|csv Select the report format (default: json)
   -h, --help                     Show this help
 
 Filters
@@ -371,7 +371,7 @@ async function printReport(values, positionals) {
     throw new Error(usage + '\nRun with --help for available options.')
   }
   const output = values['output-format'] ?? 'json'
-  if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')
+  if (!['json', 'jsonl', 'csv'].includes(output)) throw new Error('Output format must be json, jsonl or csv')
   const expenses = []
   for (const file of positionals) {
     try {
@@ -384,5 +384,5 @@ async function printReport(values, positionals) {
   }
   const report = summarize(expenses, values)
   if (output === 'csv') process.stdout.write(formatExpenseReport(report))
-  else console.log(JSON.stringify(report, null, 2))
+  else console.log(JSON.stringify(report, null, output === 'jsonl' ? 0 : 2))
 }

@@ -4,6 +4,15 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('emits one compact JSON record for a complete report in JSON Lines mode', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const rows = [{ category: 'Food', amount: '3.00' }, { category: 'Transit', amount: '-1.00' }]
+  const result = spawnSync(process.execPath, [cli, '--output-format', 'jsonl', '-'],
+    { input: JSON.stringify(rows), encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(result.stdout.trimEnd().split(/\r?\n/).map(line => JSON.parse(line)), [summarize(rows)])
+})
+
 test('prints help without opening input files', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   for (const flag of ['--help', '-h']) {
