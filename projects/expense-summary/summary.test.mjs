@@ -4,6 +4,16 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('prints help without opening input files', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  for (const flag of ['--help', '-h']) {
+    const result = spawnSync(process.execPath, [cli, flag, 'missing.json'], { encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /Usage:/)
+    assert.match(result.stdout, /--category-median/)
+  }
+})
+
 test('exports quarters across calendar year boundaries', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const input = JSON.stringify([

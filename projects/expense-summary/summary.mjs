@@ -296,10 +296,35 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
   return report
 }
 
+const usage = 'Usage: node summary.mjs [options] (FILE | -)...'
+const help = `${usage}
+
+Input and output
+  --input-format json|jsonl|csv   Read a JSON array, JSON Lines, or CSV (default: json)
+  --output-format json|csv       Select the report format (default: json)
+  -h, --help                     Show this help
+
+Filters
+  --since DATE, --until DATE     Include dates within YYYY-MM-DD bounds
+  --category NAME                Include a category (repeatable)
+  --exclude-category NAME        Exclude a category (repeatable)
+  --min-amount X, --max-amount X  Include signed amounts within exact decimal bounds
+
+Reports
+  --daily, --weekly, --monthly, --quarterly, --yearly
+  --budget X, --category-budget NAME=X
+  --breakdown, --counts, --average, --median, --range
+  --category-counts, --category-average, --category-breakdown
+  --category-range, --category-median
+  --sort-categories name|total|count|average|charges, --top N
+
+A filename of - reads standard input once.`
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
       options: {
+        help: { type: 'boolean', short: 'h' },
         since: { type: 'string' },
         until: { type: 'string' },
         category: { type: 'string', multiple: true },
@@ -330,26 +355,34 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       },
       allowPositionals: true
     })
-    if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
-      throw new Error('Usage: node summary.mjs [--since DATE] [--until DATE] [--category NAME] [--exclude-category NAME] [--monthly] [--weekly] [--yearly] [--quarterly] [--daily] [--min-amount AMOUNT] [--max-amount AMOUNT] [--budget AMOUNT] [--category-budget NAME=AMOUNT] [--input-format json|jsonl|csv] [--breakdown] [--counts] [--category-counts] [--category-average] [--category-breakdown] [--category-range] [--category-median] [--average] [--median] [--range] [--sort-categories name|total|count|average|charges] [--top N] [--output-format json|csv] (FILE | -)...')
+    if (values.help) {
+      console.log(help)
+    } else {
+      await printReport(values, positionals)
     }
-    const output = values['output-format'] ?? 'json'
-    if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')
-    const expenses = []
-    for (const file of positionals) {
-      try {
-        const rows = await readExpenses(file, values['input-format'] ?? 'json')
-        if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
-        for (const row of rows) expenses.push(row)
-      } catch (error) {
-        throw new Error(`${file === '-' ? 'Standard input' : file}: ${error.message}`, { cause: error })
-      }
-    }
-    const report = summarize(expenses, values)
-    if (output === 'csv') process.stdout.write(formatExpenseReport(report))
-    else console.log(JSON.stringify(report, null, 2))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
   }
+}
+
+async function printReport(values, positionals) {
+  if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
+    throw new Error(usage + '\nRun with --help for available options.')
+  }
+  const output = values['output-format'] ?? 'json'
+  if (!['json', 'csv'].includes(output)) throw new Error('Output format must be json or csv')
+  const expenses = []
+  for (const file of positionals) {
+    try {
+      const rows = await readExpenses(file, values['input-format'] ?? 'json')
+      if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
+      for (const row of rows) expenses.push(row)
+    } catch (error) {
+      throw new Error(`${file === '-' ? 'Standard input' : file}: ${error.message}`, { cause: error })
+    }
+  }
+  const report = summarize(expenses, values)
+  if (output === 'csv') process.stdout.write(formatExpenseReport(report))
+  else console.log(JSON.stringify(report, null, 2))
 }
