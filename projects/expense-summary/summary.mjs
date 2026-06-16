@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { formatExpenseReport, parseExpenseCsv } from './csv.mjs'
 
-async function readExpenses(file, format) {
+async function readExpenses(file, format, lineNumbers) {
   if (!['json', 'jsonl', 'csv'].includes(format)) throw new Error('Input format must be json, jsonl or csv')
   let source
   if (file === '-') {
@@ -21,6 +21,7 @@ async function readExpenses(file, format) {
     if (!line.trim()) continue
     try {
       expenses.push(JSON.parse(line))
+      lineNumbers.push(index + 1)
     } catch {
       throw new Error(`Invalid JSON on line ${index + 1}`)
     }
@@ -383,9 +384,10 @@ async function printReport(values, positionals) {
   const sources = []
   for (const file of positionals) {
     try {
-      const rows = await readExpenses(file, values['input-format'] ?? 'json')
+      const lineNumbers = []
+      const rows = await readExpenses(file, values['input-format'] ?? 'json', lineNumbers)
       if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
-      if (rows.length) sources.push({ file, start: expenses.length, end: expenses.length + rows.length })
+      if (rows.length) sources.push({ file, start: expenses.length, end: expenses.length + rows.length, lineNumbers })
       for (const row of rows) expenses.push(row)
     } catch (error) {
       throw new Error(`${file === '-' ? 'Standard input' : file}: ${error.message}`, { cause: error })
@@ -398,7 +400,10 @@ async function printReport(values, positionals) {
     if (!(error instanceof ExpenseRecordError)) throw error
     const source = sources.find(item => error.index < item.end)
     const label = source.file === '-' ? 'Standard input' : source.file
-    throw new Error(`${label}, record ${error.index - source.start + 1}: ${error.message}`, { cause: error })
+    const localIndex = error.index - source.start
+    const lineNumber = source.lineNumbers[localIndex]
+    const location = lineNumber === undefined ? `record ${localIndex + 1}` : `line ${lineNumber}`
+    throw new Error(`${label}, ${location}: ${error.message}`, { cause: error })
   }
   if (output === 'csv') process.stdout.write(formatExpenseReport(report))
   else console.log(JSON.stringify(report, null, output === 'jsonl' ? 0 : 2))

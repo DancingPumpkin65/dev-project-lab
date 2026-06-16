@@ -4,6 +4,16 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('uses the physical line for invalid JSON Lines records after blank lines', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '--input-format', 'jsonl', '-'], {
+    input: '\r\n{"category":"Food","amount":"1.00"}\r\n  \r\n{"category":"Transit","amount":4}\r\n',
+    encoding: 'utf8'
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Standard input, line 4: Expense 2/)
+})
+
 test('locates an invalid record in the second input file', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const example = fileURLToPath(new URL('./example.json', import.meta.url))
