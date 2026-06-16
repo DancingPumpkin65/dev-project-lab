@@ -4,6 +4,16 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('locates an invalid record in the second input file', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const example = fileURLToPath(new URL('./example.json', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, example, '-'],
+    { input: JSON.stringify([{ category: 'Food', amount: 'wrong' }]), encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Standard input, record 1: Expense [2-9]/)
+  assert.equal(result.stdout, '')
+})
+
 test('emits one compact JSON record for a complete report in JSON Lines mode', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const rows = [{ category: 'Food', amount: '3.00' }, { category: 'Transit', amount: '-1.00' }]

@@ -29,6 +29,6 @@ Use `--category-counts` to include the number of matching transactions for each 
 
 Use `--sort-categories total` to rank categories by exact net spending, largest first. Use `--sort-categories count` to rank by transaction frequency. Equal totals or counts stay in name order. Use `--sort-categories average` to rank by exact average transaction amount before rounding, or `--sort-categories charges` to rank by gross charges before refunds. Use `--top N` to keep the N highest-ranked categories, ranked by spending by default. The report separately accounts for omitted categories, including their transaction count with `--category-counts` or gross charges and refunds with `--category-breakdown`. The grand total and budget still use every matching expense.
 
-Invalid records identify their one-based record number. Malformed files and invalid records exit with status 1 and produce no report.
+Invalid records identify the source file and one-based record number within that file, followed by the record number across all inputs. Malformed files and invalid records exit with status 1 and produce no report.
 
 Inspired by [Ledger](https://github.com/ledger/ledger)'s reporting from local text files. The report, input format, implementation and tests are original.

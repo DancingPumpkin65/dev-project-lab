@@ -76,6 +76,13 @@ function mondayOf(value) {
   return date.toISOString().split('T')[0]
 }
 
+class ExpenseRecordError extends Error {
+  constructor(index, message) {
+    super(`Expense ${index + 1}: ${message}`)
+    this.index = index
+  }
+}
+
 export function summarize(rows, { since, until, category: requested = [], 'exclude-category': excluded = [], monthly = false, weekly = false, yearly = false, daily = false, quarterly = false, 'min-amount': minAmount, 'max-amount': maxAmount, budget, breakdown = false, counts = false, 'category-counts': categoryCounts = false, 'category-average': categoryAverage = false, 'category-breakdown': categoryBreakdown = false, 'category-range': categoryRange = false, 'category-median': categoryMedian = false, average = false, median = false, range = false, 'sort-categories': sort = 'name', top, 'category-budget': budgetRules = [] } = {}) {
   if (!['name', 'total', 'count', 'average', 'charges'].includes(sort)) throw new Error('Category sort must be name, total, count, average or charges')
   const limit = top === undefined ? Infinity : Number(top)
@@ -131,19 +138,19 @@ export function summarize(rows, { since, until, category: requested = [], 'exclu
     const category = typeof row?.category === 'string' ? row.category.trim() : ''
     const amount = row?.amount
     if (!category || typeof amount !== 'string' || !/^-?\d+\.\d{2}$/.test(amount)) {
-      throw new Error(`Expense ${index + 1}: expected a category and a decimal amount with two places`)
+      throw new ExpenseRecordError(index, 'expected a category and a decimal amount with two places')
     }
     const label = row.currency
     if (label !== undefined && (typeof label !== 'string' || !/^[A-Z]{3}$/.test(label))) {
-      throw new Error(`Expense ${index + 1}: expected a three-letter uppercase currency code`)
+      throw new ExpenseRecordError(index, 'expected a three-letter uppercase currency code')
     }
     if (detectedCurrency && label !== currency) {
-      throw new Error(`Expense ${index + 1}: currencies must match across all records`)
+      throw new ExpenseRecordError(index, 'currencies must match across all records')
     }
     detectedCurrency = true
     currency = label
     if (since || until || monthly || weekly || yearly || daily || quarterly) {
-      if (!isDate(row.date)) throw new Error(`Expense ${index + 1}: expected a valid date for this report`)
+      if (!isDate(row.date)) throw new ExpenseRecordError(index, 'expected a valid date for this report')
       if ((since && row.date < since) || (until && row.date > until)) continue
     }
     if (excludedCategories.has(category) || (selected.size && !selected.has(category))) continue
@@ -373,16 +380,26 @@ async function printReport(values, positionals) {
   const output = values['output-format'] ?? 'json'
   if (!['json', 'jsonl', 'csv'].includes(output)) throw new Error('Output format must be json, jsonl or csv')
   const expenses = []
+  const sources = []
   for (const file of positionals) {
     try {
       const rows = await readExpenses(file, values['input-format'] ?? 'json')
       if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
+      if (rows.length) sources.push({ file, start: expenses.length, end: expenses.length + rows.length })
       for (const row of rows) expenses.push(row)
     } catch (error) {
       throw new Error(`${file === '-' ? 'Standard input' : file}: ${error.message}`, { cause: error })
     }
   }
-  const report = summarize(expenses, values)
+  let report
+  try {
+    report = summarize(expenses, values)
+  } catch (error) {
+    if (!(error instanceof ExpenseRecordError)) throw error
+    const source = sources.find(item => error.index < item.end)
+    const label = source.file === '-' ? 'Standard input' : source.file
+    throw new Error(`${label}, record ${error.index - source.start + 1}: ${error.message}`, { cause: error })
+  }
   if (output === 'csv') process.stdout.write(formatExpenseReport(report))
   else console.log(JSON.stringify(report, null, output === 'jsonl' ? 0 : 2))
 }
