@@ -4,6 +4,20 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('accepts blank optional CSV values while enforcing required dates and uniform currencies', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const run = (input, ...options) => spawnSync(process.execPath, [cli, '--input-format', 'csv', ...options, '-'],
+    { input, encoding: 'utf8' })
+  const data = 'category,amount,currency,date\nFood,1.00,,\nTransit,2.00,,\n'
+  const result = run(data)
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout), summarize([
+    { category: 'Food', amount: '1.00' }, { category: 'Transit', amount: '2.00' }
+  ]))
+  assert.match(run(data, '--daily').stderr, /line 2: Expense 1: expected a valid date/)
+  assert.match(run(data.replace('Transit,2.00,,', 'Transit,2.00,MAD,')).stderr, /currencies must match/)
+})
+
 test('reports CSV record start lines across quoted newlines and blank rows', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const data = 'category,amount\r\n"Food\r\nand drinks",1.00\r\n\r\nTransit,wrong\r\n'

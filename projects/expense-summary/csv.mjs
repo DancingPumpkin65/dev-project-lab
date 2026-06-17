@@ -137,6 +137,9 @@ export function parseExpenseCsv(source, lineNumbers = []) {
     const lineNumber = rowLines[index + 1]
     if (values.length !== header.length) throw new Error(`Wrong column count in CSV record ${index + 1} (line ${lineNumber})`)
     lineNumbers.push(lineNumber)
-    return Object.fromEntries(header.map((key, column) => [key, values[column]]))
+    const expense = Object.fromEntries(header.map((key, column) => [key, values[column]]))
+    if (expense.currency === '') delete expense.currency
+    if (expense.date === '') delete expense.date
+    return expense
   })
 }
