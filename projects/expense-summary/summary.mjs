@@ -15,7 +15,7 @@ async function readExpenses(file, format, lineNumbers) {
   }
   source = source.replace(/^\uFEFF/, '')
   if (format === 'json') return JSON.parse(source)
-  if (format === 'csv') return parseExpenseCsv(source)
+  if (format === 'csv') return parseExpenseCsv(source, lineNumbers)
   const expenses = []
   for (const [index, line] of source.split(/\r?\n/).entries()) {
     if (!line.trim()) continue

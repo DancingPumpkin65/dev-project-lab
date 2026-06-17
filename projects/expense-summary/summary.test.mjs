@@ -4,6 +4,19 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('reports CSV record start lines across quoted newlines and blank rows', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const data = 'category,amount\r\n"Food\r\nand drinks",1.00\r\n\r\nTransit,wrong\r\n'
+  const result = spawnSync(process.execPath, [cli, '--input-format', 'csv', '-'], { input: data, encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Standard input, line 5: Expense 2/)
+  const width = spawnSync(process.execPath, [cli, '--input-format', 'csv', '-'], {
+    input: data.replace('Transit,wrong', 'Transit,1.00,extra'), encoding: 'utf8'
+  })
+  assert.equal(width.status, 1)
+  assert.match(width.stderr, /CSV record 2 \(line 5\)/)
+})
+
 test('uses the physical line for invalid JSON Lines records after blank lines', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const result = spawnSync(process.execPath, [cli, '--input-format', 'jsonl', '-'], {

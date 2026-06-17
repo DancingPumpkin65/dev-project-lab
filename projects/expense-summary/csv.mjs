@@ -72,12 +72,14 @@ export function formatExpenseReport(report) {
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }
 
-export function parseExpenseCsv(source) {
+export function parseExpenseCsv(source, lineNumbers = []) {
   const rows = []
   let row = []
   let field = ''
   let state = 'start'
   let line = 1
+  let rowLine = 1
+  const rowLines = []
 
   function finishField() {
     row.push(field)
@@ -87,7 +89,10 @@ export function parseExpenseCsv(source) {
 
   function finishRow() {
     finishField()
-    if (row.length > 1 || row[0] !== '') rows.push(row)
+    if (row.length > 1 || row[0] !== '') {
+      rows.push(row)
+      rowLines.push(rowLine)
+    }
     row = []
   }
 
@@ -101,7 +106,7 @@ export function parseExpenseCsv(source) {
         state = 'closed'
       } else {
         field += char
-        if (char === '\n') line++
+        if (char === '\n' || (char === '\r' && source[index + 1] !== '\n')) line++
       }
       continue
     }
@@ -111,6 +116,7 @@ export function parseExpenseCsv(source) {
       if (char === '\r' && source[index + 1] === '\n') index++
       finishRow()
       line++
+      rowLine = line
     } else if (char === '"' && state === 'start') {
       state = 'quoted'
     } else if (state === 'closed' || char === '"') {
@@ -128,7 +134,9 @@ export function parseExpenseCsv(source) {
     throw new Error('CSV requires unique column names including category and amount')
   }
   return data.map((values, index) => {
-    if (values.length !== header.length) throw new Error(`Wrong column count in CSV record ${index + 1}`)
+    const lineNumber = rowLines[index + 1]
+    if (values.length !== header.length) throw new Error(`Wrong column count in CSV record ${index + 1} (line ${lineNumber})`)
+    lineNumbers.push(lineNumber)
     return Object.fromEntries(header.map((key, column) => [key, values[column]]))
   })
 }
