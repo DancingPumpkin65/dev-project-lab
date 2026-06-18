@@ -1,7 +1,17 @@
 import { readFile } from 'node:fs/promises'
+import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { formatExpenseReport, parseExpenseCsv } from './csv.mjs'
+
+function inputFormat(file, requested) {
+  if (requested !== 'auto') return requested
+  if (file === '-') return 'json'
+  const extension = extname(file).slice(1).toLowerCase()
+  if (extension === 'ndjson') return 'jsonl'
+  if (['json', 'jsonl', 'csv'].includes(extension)) return extension
+  throw new Error('Cannot detect input format from filename. Specify --input-format explicitly.')
+}
 
 async function readExpenses(file, format, lineNumbers) {
   if (!['json', 'jsonl', 'csv'].includes(format)) throw new Error('Input format must be json, jsonl or csv')
@@ -308,7 +318,7 @@ const usage = 'Usage: node summary.mjs [options] (FILE | -)...'
 const help = `${usage}
 
 Input and output
-  --input-format json|jsonl|csv   Read a JSON array, JSON Lines, or CSV (default: json)
+  --input-format json|jsonl|csv|auto  Select the input format (default: json)
   --output-format json|jsonl|csv Select the report format (default: json)
   -h, --help                     Show this help
 
@@ -385,7 +395,7 @@ async function printReport(values, positionals) {
   for (const file of positionals) {
     try {
       const lineNumbers = []
-      const rows = await readExpenses(file, values['input-format'] ?? 'json', lineNumbers)
+      const rows = await readExpenses(file, inputFormat(file, values['input-format'] ?? 'json'), lineNumbers)
       if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
       if (rows.length) sources.push({ file, start: expenses.length, end: expenses.length + rows.length, lineNumbers })
       for (const row of rows) expenses.push(row)

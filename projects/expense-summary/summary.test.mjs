@@ -1,8 +1,28 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
+
+test('detects mixed expense input formats by case-insensitive extension', t => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const dir = mkdtempSync(join(tmpdir(), 'expenses-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const csv = join(dir, 'bank.CSV')
+  const jsonl = join(dir, 'cash.ndjson')
+  const json = join(dir, 'card.json')
+  writeFileSync(csv, 'category,amount\nFood,1.00\n')
+  writeFileSync(jsonl, '{"category":"Food","amount":"2.00"}\n')
+  writeFileSync(json, '[{"category":"Transit","amount":"3.00"}]')
+  const result = spawnSync(process.execPath, [cli, '--input-format', 'auto', csv, jsonl, json], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).total, '6.00')
+  const unknown = spawnSync(process.execPath, [cli, '--input-format', 'auto', join(dir, 'bank.txt')], { encoding: 'utf8' })
+  assert.match(unknown.stderr, /Cannot detect input format/)
+})
 
 test('accepts blank optional CSV values while enforcing required dates and uniform currencies', () => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
