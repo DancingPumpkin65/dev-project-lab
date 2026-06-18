@@ -7,6 +7,18 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { summarize } from './summary.mjs'
 
+test('combines a CSV stdin stream with a JSON expense file', () => {
+  const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
+  const example = fileURLToPath(new URL('./example.json', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '--input-format', 'auto', '--stdin-format', 'csv', example, '-'],
+    { input: 'category,amount\nFood,1.00\n', encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).total, '6.25')
+  const missing = spawnSync(process.execPath, [cli, '--stdin-format', 'csv', example], { encoding: 'utf8' })
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /requires standard input/)
+})
+
 test('detects mixed expense input formats by case-insensitive extension', t => {
   const cli = fileURLToPath(new URL('./summary.mjs', import.meta.url))
   const dir = mkdtempSync(join(tmpdir(), 'expenses-'))

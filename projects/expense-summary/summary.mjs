@@ -319,6 +319,7 @@ const help = `${usage}
 
 Input and output
   --input-format json|jsonl|csv|auto  Select the input format (default: json)
+  --stdin-format json|jsonl|csv      Override the input format for standard input
   --output-format json|jsonl|csv Select the report format (default: json)
   -h, --help                     Show this help
 
@@ -357,6 +358,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         budget: { type: 'string' },
         'category-budget': { type: 'string', multiple: true },
         'input-format': { type: 'string' },
+        'stdin-format': { type: 'string' },
         breakdown: { type: 'boolean' },
         counts: { type: 'boolean' },
         'category-counts': { type: 'boolean' },
@@ -388,6 +390,10 @@ async function printReport(values, positionals) {
   if (!positionals.length || positionals.filter(file => file === '-').length > 1) {
     throw new Error(usage + '\nRun with --help for available options.')
   }
+  const stdinFormat = values['stdin-format']
+  if (stdinFormat !== undefined && (!positionals.includes('-') || !['json', 'jsonl', 'csv'].includes(stdinFormat))) {
+    throw new Error('--stdin-format requires standard input (-) and a format of json, jsonl or csv')
+  }
   const output = values['output-format'] ?? 'json'
   if (!['json', 'jsonl', 'csv'].includes(output)) throw new Error('Output format must be json, jsonl or csv')
   const expenses = []
@@ -395,7 +401,8 @@ async function printReport(values, positionals) {
   for (const file of positionals) {
     try {
       const lineNumbers = []
-      const rows = await readExpenses(file, inputFormat(file, values['input-format'] ?? 'json'), lineNumbers)
+      const requested = file === '-' && stdinFormat !== undefined ? stdinFormat : values['input-format'] ?? 'json'
+      const rows = await readExpenses(file, inputFormat(file, requested), lineNumbers)
       if (!Array.isArray(rows)) throw new Error('Expected an array of expenses')
       if (rows.length) sources.push({ file, start: expenses.length, end: expenses.length + rows.length, lineNumbers })
       for (const row of rows) expenses.push(row)
