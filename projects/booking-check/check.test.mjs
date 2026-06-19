@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { findConflicts } from './check.mjs'
+import { findConflicts, findOpenTimes } from './check.mjs'
 
 function booking(id, start, end) {
   return { id, start: `2026-06-19T${start}Z`, end: `2026-06-19T${end}Z` }
@@ -13,6 +13,21 @@ test('finds nested and simultaneous overlaps without flagging handoffs', () => {
     booking('long', '09:00', '11:00'),
     booking('parallel', '09:30', '10:30')
   ]), [['long', 'nested'], ['long', 'parallel'], ['nested', 'parallel']])
+})
+
+test('finds gaps after merging bookings and clipping to the requested window', () => {
+  const rows = [
+    booking('early', '07:30', '09:30'),
+    booking('nested', '08:30', '09:00'),
+    booking('handoff', '09:30', '10:00'),
+    booking('late', '11:00', '12:30')
+  ]
+  const window = { start: '2026-06-19T08:00Z', end: '2026-06-19T12:00Z' }
+  assert.deepEqual(findOpenTimes(rows, window.start, window.end), [
+    { start: '2026-06-19T10:00Z', end: '2026-06-19T11:00Z' }
+  ])
+  assert.deepEqual(findOpenTimes([], window.start, window.end), [window])
+  assert.throws(() => findOpenTimes([], window.end, window.start), /Window end/)
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {

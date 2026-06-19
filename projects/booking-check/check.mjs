@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
 function parseTime(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/.test(value)) {
@@ -43,12 +44,39 @@ export function findConflicts(rows) {
   return conflicts
 }
 
+export function findOpenTimes(rows, from, until) {
+  const start = parseTime(from)
+  const end = parseTime(until)
+  if (end <= start) throw new Error('Window end must follow its start')
+  const gaps = []
+  let cursor = start
+  for (const booking of sortedBookings(rows)) {
+    if (booking.start >= end) break
+    if (booking.end <= cursor) continue
+    if (booking.start > cursor) gaps.push([cursor, booking.start])
+    cursor = Math.min(booking.end, end)
+  }
+  if (cursor < end) gaps.push([cursor, end])
+  return gaps.map(([start, end]) => ({
+    start: new Date(start).toISOString().slice(0, 16) + 'Z',
+    end: new Date(end).toISOString().slice(0, 16) + 'Z'
+  }))
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const [file, ...extra] = process.argv.slice(2)
-    if (!file || extra.length) throw new Error('Usage: node check.mjs FILE')
+    const { values, positionals } = parseArgs({
+      options: { from: { type: 'string' }, until: { type: 'string' } },
+      allowPositionals: true
+    })
+    if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
+      throw new Error('Usage: node check.mjs [--from START --until END] FILE')
+    }
+    const [file] = positionals
     const rows = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
-    console.log(JSON.stringify({ conflicts: findConflicts(rows) }, null, 2))
+    const report = values.from === undefined ? { conflicts: findConflicts(rows) }
+      : { open: findOpenTimes(rows, values.from, values.until) }
+    console.log(JSON.stringify(report, null, 2))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
