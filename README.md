@@ -1,6 +1,6 @@
 # Dev Project Lab
 
-Five original projects were built for this exercise. The exercise commit dates are simulated in the Africa/Casablanca time zone.
+Original projects were built for this exercise. The exercise commit dates are simulated in the Africa/Casablanca time zone.
 
 | Project | What it does |
 | --- | --- |
@@ -9,6 +9,7 @@ Five original projects were built for this exercise. The exercise commit dates a
 | [Expense Summary](projects/expense-summary/) | Totals expenses and refunds by category using exact decimal amounts. |
 | [File Checksum](projects/file-checksum/) | Computes and verifies SHA-256 checksums for local files. |
 | [JSON Lines Inspector](projects/jsonl-inspector/) | Counts records, field presence and field types in JSON Lines files. |
+| [Booking Check](projects/booking-check/) | Finds overlapping reservations for a shared resource. |
 
 Each project README lists its entry point, example output, tests and inspiration. The new tools use Node.js 24 or newer and require no package installation. For the entire suite, run `npm ci` and `npm test` from the repository root.
 
