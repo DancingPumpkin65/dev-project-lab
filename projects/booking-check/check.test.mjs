@@ -30,6 +30,13 @@ test('checks same-resource overlaps without mixing named and unnamed resources',
   assert.deepEqual(findConflicts([
     { ...first, resource: 'Studio' }, { ...second, resource: 'Desk' }, { ...third, resource: 'Studio' }, fourth
   ]), [['first', 'third']])
+  const selected = [
+    { ...first, resource: 'Studio' }, { ...second, resource: 'Desk' },
+    { ...third, resource: 'Studio' }, { ...fourth, resource: 'Studio' }
+  ]
+  assert.deepEqual(findConflicts(selected, { resource: 'Studio' }),
+    [['first', 'third'], ['first', 'fourth'], ['third', 'fourth']])
+  assert.deepEqual(findConflicts(selected, { resource: 'Desk' }), [])
   assert.throws(() => findConflicts([{ ...first, resource: ' ' }]), /nonempty resource name/)
 })
 

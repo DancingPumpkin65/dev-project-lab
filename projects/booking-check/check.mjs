@@ -39,10 +39,11 @@ function formatTime(time) {
   return new Date(time).toISOString().slice(0, 16) + 'Z'
 }
 
-export function findConflicts(rows, { details = false } = {}) {
+export function findConflicts(rows, { details = false, resource } = {}) {
   const activeByResource = new Map()
   const conflicts = []
   for (const booking of sortedBookings(rows)) {
+    if (resource !== undefined && booking.resource !== resource) continue
     const active = (activeByResource.get(booking.resource) ?? []).filter(other => other.end > booking.start)
     for (const other of active) {
       const ids = [other.id, booking.id]
@@ -97,7 +98,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
       throw new Error('Usage: node check.mjs [--from START --until END] FILE')
     }
-    if (values.from === undefined && (values.resource !== undefined || values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined)) {
+    if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined)) {
       throw new Error('Availability filters require --from and --until')
     }
     if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
@@ -110,7 +111,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const filters = { resource: values.resource, bufferMinutes: buffer === undefined ? 0 : Number(buffer) }
     const [file] = positionals
     const rows = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
-    const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details }) }
+    const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
       : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
         : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
     console.log(JSON.stringify(report, null, 2))
