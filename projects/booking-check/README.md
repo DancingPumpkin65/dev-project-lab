@@ -11,4 +11,6 @@ Each booking needs a unique string ID and start and end times in `YYYY-MM-DDTHH:
 
 Pass `--from START --until END` together to report availability within a UTC window. Overlapping or adjacent bookings block one continuous span. For the sample, a window of `2026-06-19T09:00Z` through `2026-06-19T12:00Z` returns one open interval from 10:15 to 11:00 UTC.
 
+Use `--resource NAME` to find open time for one named resource. Without a resource filter, availability is time when all resources are open. Use `--min-minutes N` to keep only openings long enough for a booking.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.

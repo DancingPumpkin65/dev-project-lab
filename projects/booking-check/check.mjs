@@ -49,20 +49,22 @@ export function findConflicts(rows) {
   return conflicts
 }
 
-export function findOpenTimes(rows, from, until) {
+export function findOpenTimes(rows, from, until, { resource, minMinutes = 1 } = {}) {
   const start = parseTime(from)
   const end = parseTime(until)
   if (end <= start) throw new Error('Window end must follow its start')
+  if (!Number.isSafeInteger(minMinutes) || minMinutes < 1) throw new Error('Minimum minutes must be a positive integer')
   const gaps = []
   let cursor = start
   for (const booking of sortedBookings(rows)) {
     if (booking.start >= end) break
+    if (resource !== undefined && booking.resource !== resource) continue
     if (booking.end <= cursor) continue
     if (booking.start > cursor) gaps.push([cursor, booking.start])
     cursor = Math.min(booking.end, end)
   }
   if (cursor < end) gaps.push([cursor, end])
-  return gaps.map(([start, end]) => ({
+  return gaps.filter(([start, end]) => (end - start) / 60000 >= minMinutes).map(([start, end]) => ({
     start: new Date(start).toISOString().slice(0, 16) + 'Z',
     end: new Date(end).toISOString().slice(0, 16) + 'Z'
   }))
@@ -71,16 +73,21 @@ export function findOpenTimes(rows, from, until) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string' }, until: { type: 'string' } },
+      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' } },
       allowPositionals: true
     })
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
       throw new Error('Usage: node check.mjs [--from START --until END] FILE')
     }
+    if (values.from === undefined && (values.resource !== undefined || values['min-minutes'] !== undefined)) {
+      throw new Error('Availability filters require --from and --until')
+    }
+    const duration = values['min-minutes']
+    if (duration !== undefined && !/^[1-9]\d*$/.test(duration)) throw new Error('Minimum minutes must be a positive integer')
     const [file] = positionals
     const rows = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
     const report = values.from === undefined ? { conflicts: findConflicts(rows) }
-      : { open: findOpenTimes(rows, values.from, values.until) }
+      : { open: findOpenTimes(rows, values.from, values.until, { resource: values.resource, minMinutes: duration === undefined ? 1 : Number(duration) }) }
     console.log(JSON.stringify(report, null, 2))
   } catch (error) {
     console.error(error.message)

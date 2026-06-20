@@ -41,6 +41,20 @@ test('finds gaps after merging bookings and clipping to the requested window', (
   assert.throws(() => findOpenTimes([], window.end, window.start), /Window end/)
 })
 
+test('finds slots that fit a duration for the selected resource', () => {
+  const rows = [
+    { ...booking('one', '09:20', '10:00'), resource: 'Studio' },
+    { ...booking('two', '10:00', '11:00'), resource: 'Desk' }
+  ]
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  assert.deepEqual(findOpenTimes(rows, from, until, { resource: 'Studio', minMinutes: 60 }), [
+    { start: '2026-06-19T10:00Z', end: until }
+  ])
+  assert.deepEqual(findOpenTimes(rows, from, until, { minMinutes: 60 }), [])
+  assert.throws(() => findOpenTimes(rows, from, until, { minMinutes: 0 }), /positive integer/)
+})
+
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
   const row = booking('first', '09:00', '10:00')
   assert.throws(() => findConflicts([row, row]), /Booking 2: Duplicate/)
