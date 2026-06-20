@@ -35,13 +35,22 @@ function sortedBookings(rows) {
   }).sort((left, right) => left.start - right.start)
 }
 
-export function findConflicts(rows) {
+function formatTime(time) {
+  return new Date(time).toISOString().slice(0, 16) + 'Z'
+}
+
+export function findConflicts(rows, { details = false } = {}) {
   const activeByResource = new Map()
   const conflicts = []
   for (const booking of sortedBookings(rows)) {
     const active = (activeByResource.get(booking.resource) ?? []).filter(other => other.end > booking.start)
     for (const other of active) {
-      conflicts.push([other.id, booking.id])
+      const ids = [other.id, booking.id]
+      if (details) {
+        const end = Math.min(other.end, booking.end)
+        conflicts.push({ ids, resource: booking.resource ?? null, start: formatTime(booking.start),
+          end: formatTime(end), minutes: (end - booking.start) / 60000 })
+      } else conflicts.push(ids)
     }
     active.push(booking)
     activeByResource.set(booking.resource, active)
@@ -67,8 +76,8 @@ export function findOpenTimes(rows, from, until, { resource, minMinutes = 1, buf
   }
   if (cursor < end) gaps.push([cursor, end])
   return gaps.filter(([start, end]) => (end - start) / 60000 >= minMinutes).map(([start, end]) => ({
-    start: new Date(start).toISOString().slice(0, 16) + 'Z',
-    end: new Date(end).toISOString().slice(0, 16) + 'Z'
+    start: formatTime(start),
+    end: formatTime(end)
   }))
 }
 
@@ -82,7 +91,7 @@ export function findFirstSlot(rows, from, until, minutes, { resource, bufferMinu
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' } },
+      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' } },
       allowPositionals: true
     })
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
@@ -91,6 +100,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (values.from === undefined && (values.resource !== undefined || values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined)) {
       throw new Error('Availability filters require --from and --until')
     }
+    if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
     const slot = values['slot-minutes']
     if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
     const duration = slot ?? values['min-minutes']
@@ -100,7 +110,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const filters = { resource: values.resource, bufferMinutes: buffer === undefined ? 0 : Number(buffer) }
     const [file] = positionals
     const rows = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
-    const report = values.from === undefined ? { conflicts: findConflicts(rows) }
+    const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details }) }
       : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
         : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
     console.log(JSON.stringify(report, null, 2))

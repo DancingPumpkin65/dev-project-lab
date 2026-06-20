@@ -17,4 +17,6 @@ Use `--slot-minutes N` with a window to return the earliest slot of exactly N mi
 
 Add `--buffer-minutes N` to availability or slot searches to reserve N minutes after each existing booking, including bookings that end just before the window.
 
+In conflict mode, add `--details` to include the start, end, and duration of each overlap and its resource name.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.

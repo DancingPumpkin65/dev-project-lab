@@ -15,6 +15,13 @@ test('finds nested and simultaneous overlaps without flagging handoffs', () => {
   ]), [['long', 'nested'], ['long', 'parallel'], ['nested', 'parallel']])
 })
 
+test('details show the exact intersection of two bookings', () => {
+  const rows = [booking('one', '09:00', '10:00'), booking('two', '09:45', '11:00')]
+  assert.deepEqual(findConflicts(rows, { details: true }), [{
+    ids: ['one', 'two'], resource: null, start: '2026-06-19T09:45Z', end: '2026-06-19T10:00Z', minutes: 15
+  }])
+})
+
 test('checks same-resource overlaps without mixing named and unnamed resources', () => {
   const first = booking('first', '09:00', '12:00')
   const second = booking('second', '09:30', '10:00')
