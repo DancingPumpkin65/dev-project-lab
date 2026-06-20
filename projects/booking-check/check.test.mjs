@@ -55,6 +55,16 @@ test('finds slots that fit a duration for the selected resource', () => {
   assert.throws(() => findOpenTimes(rows, from, until, { minMinutes: 0 }), /positive integer/)
 })
 
+test('applies turnaround time to bookings ending before or inside the window', () => {
+  const rows = [booking('before', '08:00', '08:55'), booking('inside', '10:00', '10:40')]
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  assert.deepEqual(findOpenTimes(rows, from, until, { bufferMinutes: 20 }), [
+    { start: '2026-06-19T09:15Z', end: '2026-06-19T10:00Z' }
+  ])
+  assert.throws(() => findOpenTimes(rows, from, until, { bufferMinutes: -1 }), /nonnegative integer/)
+})
+
 test('suggests a slot of exactly the requested duration after a short gap', () => {
   const rows = [booking('one', '09:10', '10:00')]
   const from = '2026-06-19T09:00Z'

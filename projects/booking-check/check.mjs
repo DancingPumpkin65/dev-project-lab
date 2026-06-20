@@ -49,19 +49,21 @@ export function findConflicts(rows) {
   return conflicts
 }
 
-export function findOpenTimes(rows, from, until, { resource, minMinutes = 1 } = {}) {
+export function findOpenTimes(rows, from, until, { resource, minMinutes = 1, bufferMinutes = 0 } = {}) {
   const start = parseTime(from)
   const end = parseTime(until)
   if (end <= start) throw new Error('Window end must follow its start')
   if (!Number.isSafeInteger(minMinutes) || minMinutes < 1) throw new Error('Minimum minutes must be a positive integer')
+  if (!Number.isSafeInteger(bufferMinutes) || bufferMinutes < 0) throw new Error('Buffer minutes must be a nonnegative integer')
   const gaps = []
   let cursor = start
   for (const booking of sortedBookings(rows)) {
     if (booking.start >= end) break
     if (resource !== undefined && booking.resource !== resource) continue
-    if (booking.end <= cursor) continue
+    const blockedUntil = Math.min(end, booking.end + bufferMinutes * 60000)
+    if (blockedUntil <= cursor) continue
     if (booking.start > cursor) gaps.push([cursor, booking.start])
-    cursor = Math.min(booking.end, end)
+    cursor = blockedUntil
   }
   if (cursor < end) gaps.push([cursor, end])
   return gaps.filter(([start, end]) => (end - start) / 60000 >= minMinutes).map(([start, end]) => ({
@@ -70,8 +72,8 @@ export function findOpenTimes(rows, from, until, { resource, minMinutes = 1 } = 
   }))
 }
 
-export function findFirstSlot(rows, from, until, minutes, { resource } = {}) {
-  const [gap] = findOpenTimes(rows, from, until, { resource, minMinutes: minutes })
+export function findFirstSlot(rows, from, until, minutes, { resource, bufferMinutes } = {}) {
+  const [gap] = findOpenTimes(rows, from, until, { resource, minMinutes: minutes, bufferMinutes })
   if (!gap) return null
   const end = new Date(parseTime(gap.start) + minutes * 60000).toISOString().slice(0, 16) + 'Z'
   return { start: gap.start, end }
@@ -80,24 +82,27 @@ export function findFirstSlot(rows, from, until, minutes, { resource } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' } },
+      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' } },
       allowPositionals: true
     })
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
       throw new Error('Usage: node check.mjs [--from START --until END] FILE')
     }
-    if (values.from === undefined && (values.resource !== undefined || values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined)) {
+    if (values.from === undefined && (values.resource !== undefined || values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined)) {
       throw new Error('Availability filters require --from and --until')
     }
     const slot = values['slot-minutes']
     if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
     const duration = slot ?? values['min-minutes']
     if (duration !== undefined && !/^[1-9]\d*$/.test(duration)) throw new Error('Minimum minutes must be a positive integer')
+    const buffer = values['buffer-minutes']
+    if (buffer !== undefined && !/^\d+$/.test(buffer)) throw new Error('Buffer minutes must be a nonnegative integer')
+    const filters = { resource: values.resource, bufferMinutes: buffer === undefined ? 0 : Number(buffer) }
     const [file] = positionals
     const rows = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
     const report = values.from === undefined ? { conflicts: findConflicts(rows) }
-      : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), { resource: values.resource }) }
-        : { open: findOpenTimes(rows, values.from, values.until, { resource: values.resource, minMinutes: duration === undefined ? 1 : Number(duration) }) }
+      : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
+        : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
     console.log(JSON.stringify(report, null, 2))
   } catch (error) {
     console.error(error.message)
