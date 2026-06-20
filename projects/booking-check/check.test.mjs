@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { findConflicts, findOpenTimes } from './check.mjs'
+import { findConflicts, findOpenTimes, findFirstSlot } from './check.mjs'
 
 function booking(id, start, end) {
   return { id, start: `2026-06-19T${start}Z`, end: `2026-06-19T${end}Z` }
@@ -53,6 +53,14 @@ test('finds slots that fit a duration for the selected resource', () => {
   ])
   assert.deepEqual(findOpenTimes(rows, from, until, { minMinutes: 60 }), [])
   assert.throws(() => findOpenTimes(rows, from, until, { minMinutes: 0 }), /positive integer/)
+})
+
+test('suggests a slot of exactly the requested duration after a short gap', () => {
+  const rows = [booking('one', '09:10', '10:00')]
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  assert.deepEqual(findFirstSlot(rows, from, until, 30), { start: '2026-06-19T10:00Z', end: '2026-06-19T10:30Z' })
+  assert.equal(findFirstSlot(rows, from, until, 61), null)
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
