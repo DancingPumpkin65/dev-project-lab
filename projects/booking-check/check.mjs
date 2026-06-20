@@ -20,11 +20,15 @@ function sortedBookings(rows) {
     try {
       if (typeof row?.id !== 'string' || !row.id.trim()) throw new Error('Expected a nonempty booking ID')
       if (seen.has(row.id)) throw new Error('Duplicate booking ID')
+      const resource = row.resource
+      if (resource !== undefined && (typeof resource !== 'string' || !resource.trim())) {
+        throw new Error('Expected a nonempty resource name')
+      }
       const start = parseTime(row.start)
       const end = parseTime(row.end)
       if (end <= start) throw new Error('Booking end must follow its start')
       seen.add(row.id)
-      return { id: row.id, start, end }
+      return { id: row.id, resource, start, end }
     } catch (error) {
       throw new Error(`Booking ${index + 1}: ${error.message}`, { cause: error })
     }
@@ -32,14 +36,15 @@ function sortedBookings(rows) {
 }
 
 export function findConflicts(rows) {
-  let active = []
+  const activeByResource = new Map()
   const conflicts = []
   for (const booking of sortedBookings(rows)) {
-    active = active.filter(other => other.end > booking.start)
+    const active = (activeByResource.get(booking.resource) ?? []).filter(other => other.end > booking.start)
     for (const other of active) {
       conflicts.push([other.id, booking.id])
     }
     active.push(booking)
+    activeByResource.set(booking.resource, active)
   }
   return conflicts
 }

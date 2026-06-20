@@ -15,6 +15,17 @@ test('finds nested and simultaneous overlaps without flagging handoffs', () => {
   ]), [['long', 'nested'], ['long', 'parallel'], ['nested', 'parallel']])
 })
 
+test('checks same-resource overlaps without mixing named and unnamed resources', () => {
+  const first = booking('first', '09:00', '12:00')
+  const second = booking('second', '09:30', '10:00')
+  const third = booking('third', '09:30', '11:00')
+  const fourth = booking('fourth', '10:30', '11:00')
+  assert.deepEqual(findConflicts([
+    { ...first, resource: 'Studio' }, { ...second, resource: 'Desk' }, { ...third, resource: 'Studio' }, fourth
+  ]), [['first', 'third']])
+  assert.throws(() => findConflicts([{ ...first, resource: ' ' }]), /nonempty resource name/)
+})
+
 test('finds gaps after merging bookings and clipping to the requested window', () => {
   const rows = [
     booking('early', '07:30', '09:30'),
