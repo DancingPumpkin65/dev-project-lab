@@ -4,6 +4,11 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { convert } from './convert.mjs'
 
+test('convert electrical current across si scales', () => {
+  assert.equal(convert(250, 'mA', 'A'), 0.25)
+  assert.throws(() => convert(1, 'mA', 'm'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

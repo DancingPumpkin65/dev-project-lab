@@ -62,4 +62,6 @@ Use `--factor FROM TO` to print the multiplier for two units in the same linear 
 
 Use `--to-all VALUE UNIT` to convert to every compatible target in one JSON object keyed by unit symbol. Formatting options apply to each result.
 
+Convert electrical current across SI scales using `A`, `mA`, `uA`, `kA`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
