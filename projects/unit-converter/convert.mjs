@@ -18,6 +18,7 @@ dataRates.set('Gbit/s', dataSizes.get('GB') / 8)
 
 const groups = {
   current: new Map([['A', 1], ['mA', 0.001], ['uA', 0.000001], ['kA', 1000]]),
+  voltage: new Map([['V', 1], ['mV', 0.001], ['uV', 0.000001], ['kV', 1000]]),
   length: new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048]]),
   mass: new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
   time: new Map([['s', 1], ['min', 60], ['h', 3600]]),

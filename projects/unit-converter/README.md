@@ -64,4 +64,6 @@ Use `--to-all VALUE UNIT` to convert to every compatible target in one JSON obje
 
 Convert electrical current across SI scales using `A`, `mA`, `uA`, `kA`.
 
+Convert electric potential across SI scales using `V`, `mV`, `uV`, `kV`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

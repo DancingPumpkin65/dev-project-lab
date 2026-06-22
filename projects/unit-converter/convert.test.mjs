@@ -9,6 +9,11 @@ test('convert electrical current across si scales', () => {
   assert.throws(() => convert(1, 'mA', 'm'), /same kind/)
 })
 
+test('convert electric potential across si scales', () => {
+  assert.equal(convert(5, 'kV', 'V'), 5000)
+  assert.throws(() => convert(1, 'V', 'A'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
