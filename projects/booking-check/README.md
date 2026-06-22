@@ -19,4 +19,6 @@ Add `--buffer-minutes N` to availability or slot searches to reserve N minutes a
 
 Use `--resource NAME` in conflict mode to limit the report to that resource. Add `--details` to include the start, end, and duration of each overlap and its resource name.
 
+Add `--utilization` to a window to report its total, open, and occupied minutes. Overlapping bookings count once. Resource and buffer options apply. Duration filters are unavailable in this mode.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.

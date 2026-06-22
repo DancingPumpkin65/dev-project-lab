@@ -89,22 +89,30 @@ export function findFirstSlot(rows, from, until, minutes, { resource, bufferMinu
   return { start: gap.start, end }
 }
 
+export function measureUtilization(rows, from, until, { resource, bufferMinutes } = {}) {
+  const gaps = findOpenTimes(rows, from, until, { resource, bufferMinutes })
+  const windowMinutes = (parseTime(until) - parseTime(from)) / 60000
+  const openMinutes = gaps.reduce((sum, gap) => sum + (parseTime(gap.end) - parseTime(gap.start)) / 60000, 0)
+  return { windowMinutes, openMinutes, occupiedMinutes: windowMinutes - openMinutes }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' } },
+      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' } },
       allowPositionals: true
     })
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
       throw new Error('Usage: node check.mjs [--from START --until END] FILE')
     }
-    if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined)) {
+    if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined || values.utilization)) {
       throw new Error('Availability filters require --from and --until')
     }
     if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
     const slot = values['slot-minutes']
     if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
     const duration = slot ?? values['min-minutes']
+    if (values.utilization && duration !== undefined) throw new Error('--utilization cannot be combined with duration filters')
     if (duration !== undefined && !/^[1-9]\d*$/.test(duration)) throw new Error('Minimum minutes must be a positive integer')
     const buffer = values['buffer-minutes']
     if (buffer !== undefined && !/^\d+$/.test(buffer)) throw new Error('Buffer minutes must be a nonnegative integer')
@@ -112,7 +120,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [file] = positionals
     const rows = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
     const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
-      : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
+      : values.utilization ? measureUtilization(rows, values.from, values.until, filters)
+        : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
         : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
     console.log(JSON.stringify(report, null, 2))
   } catch (error) {
