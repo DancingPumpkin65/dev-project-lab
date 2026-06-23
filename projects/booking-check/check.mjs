@@ -97,14 +97,29 @@ export function measureUtilization(rows, from, until, { resource, bufferMinutes 
   return { windowMinutes, openMinutes, occupiedMinutes: windowMinutes - openMinutes }
 }
 
+function parseBookings(source, jsonl) {
+  const content = source.replace(/^\uFEFF/, '')
+  if (!jsonl) return JSON.parse(content)
+  const bookings = []
+  for (const [index, line] of content.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue
+    try {
+      bookings.push(JSON.parse(line))
+    } catch (error) {
+      throw new Error(`Invalid JSON on line ${index + 1}`, { cause: error })
+    }
+  }
+  return bookings
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' } },
+      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, jsonl: { type: 'boolean' } },
       allowPositionals: true
     })
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
-      throw new Error('Usage: node check.mjs [--from START --until END] (FILE | -)')
+      throw new Error('Usage: node check.mjs [--jsonl] [--from START --until END] (FILE | -)')
     }
     if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined || values.utilization)) {
       throw new Error('Availability filters require --from and --until')
@@ -120,7 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const filters = { resource: values.resource, bufferMinutes: buffer === undefined ? 0 : Number(buffer) }
     const [file] = positionals
     const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
-    const rows = JSON.parse(source.replace(/^\uFEFF/, ''))
+    const rows = parseBookings(source, values.jsonl)
     const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
       : values.utilization ? measureUtilization(rows, values.from, values.until, filters)
         : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }

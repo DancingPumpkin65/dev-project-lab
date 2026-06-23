@@ -21,6 +21,6 @@ Use `--resource NAME` in conflict mode to limit the report to that resource. Add
 
 Add `--utilization` to a window to report its total, open, and occupied minutes. Overlapping bookings count once. Resource and buffer options apply. Duration filters are unavailable in this mode.
 
-Pass `-` in place of the filename to read a JSON booking array from standard input.
+Pass `-` in place of the filename to read a JSON booking array from standard input. Add `--jsonl` to read one booking object per nonblank line from a file or standard input.
 
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.

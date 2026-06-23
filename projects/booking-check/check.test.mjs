@@ -98,6 +98,18 @@ test('counts overlapping reservations once and clips them to the window', () => 
     { windowMinutes: 120, openMinutes: 55, occupiedMinutes: 65 })
 })
 
+test('imports JSON Lines and reports malformed records with physical line numbers', () => {
+  const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
+  const input = JSON.stringify(booking('one', '09:00', '10:00')) + '\r\n\r\n'
+  const run = source => spawnSync(process.execPath, [cli, '--jsonl', '-'], { input: source, encoding: 'utf8' })
+  const valid = run(input + JSON.stringify(booking('two', '09:45', '11:00')))
+  assert.equal(valid.status, 0, valid.stderr)
+  assert.deepEqual(JSON.parse(valid.stdout).conflicts, [['one', 'two']])
+  const invalid = run(input + '{')
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /Invalid JSON on line 3/)
+})
+
 test('reads a booking array from standard input without a temporary file', () => {
   const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
   const rows = [booking('one', '09:00', '10:00'), booking('two', '09:45', '11:00')]
