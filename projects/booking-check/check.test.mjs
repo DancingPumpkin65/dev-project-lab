@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { findConflicts, findOpenTimes, findFirstSlot, measureUtilization } from './check.mjs'
 
 function booking(id, start, end) {
@@ -94,6 +96,14 @@ test('counts overlapping reservations once and clips them to the window', () => 
   assert.deepEqual(measureUtilization(rows, from, until), { windowMinutes: 120, openMinutes: 60, occupiedMinutes: 60 })
   assert.deepEqual(measureUtilization(rows, from, until, { bufferMinutes: 5 }),
     { windowMinutes: 120, openMinutes: 55, occupiedMinutes: 65 })
+})
+
+test('reads a booking array from standard input without a temporary file', () => {
+  const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
+  const rows = [booking('one', '09:00', '10:00'), booking('two', '09:45', '11:00')]
+  const result = spawnSync(process.execPath, [cli, '-'], { input: JSON.stringify(rows), encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout), { conflicts: [['one', 'two']] })
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {

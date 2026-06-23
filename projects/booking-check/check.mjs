@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { text } from 'node:stream/consumers'
 import { parseArgs } from 'node:util'
 
 function parseTime(value) {
@@ -103,7 +104,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowPositionals: true
     })
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
-      throw new Error('Usage: node check.mjs [--from START --until END] FILE')
+      throw new Error('Usage: node check.mjs [--from START --until END] (FILE | -)')
     }
     if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined || values.utilization)) {
       throw new Error('Availability filters require --from and --until')
@@ -118,7 +119,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (buffer !== undefined && !/^\d+$/.test(buffer)) throw new Error('Buffer minutes must be a nonnegative integer')
     const filters = { resource: values.resource, bufferMinutes: buffer === undefined ? 0 : Number(buffer) }
     const [file] = positionals
-    const rows = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
+    const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
+    const rows = JSON.parse(source.replace(/^\uFEFF/, ''))
     const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
       : values.utilization ? measureUtilization(rows, values.from, values.until, filters)
         : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
