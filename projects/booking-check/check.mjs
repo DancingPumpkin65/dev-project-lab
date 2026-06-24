@@ -115,7 +115,7 @@ function parseBookings(source, jsonl) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, jsonl: { type: 'boolean' } },
+      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
       allowPositionals: true
     })
     if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
@@ -125,6 +125,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new Error('Availability filters require --from and --until')
     }
     if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
+    if (values.from !== undefined && values['fail-on-conflict']) throw new Error('--fail-on-conflict requires conflict mode')
     const slot = values['slot-minutes']
     if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
     const duration = slot ?? values['min-minutes']
@@ -141,6 +142,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
         : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
     console.log(JSON.stringify(report, null, 2))
+    if (values['fail-on-conflict'] && report.conflicts.length) process.exitCode = 2
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

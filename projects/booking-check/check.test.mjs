@@ -110,6 +110,17 @@ test('imports JSON Lines and reports malformed records with physical line number
   assert.match(invalid.stderr, /Invalid JSON on line 3/)
 })
 
+test('signals conflicts without hiding the report and keeps input errors distinct', () => {
+  const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
+  const rows = [booking('one', '09:00', '10:00'), booking('two', '09:30', '11:00')]
+  const run = input => spawnSync(process.execPath, [cli, '--fail-on-conflict', '-'], { input, encoding: 'utf8' })
+  const conflict = run(JSON.stringify(rows))
+  assert.equal(conflict.status, 2)
+  assert.deepEqual(JSON.parse(conflict.stdout).conflicts, [['one', 'two']])
+  assert.equal(run('[]').status, 0)
+  assert.equal(run('{').status, 1)
+})
+
 test('reads a booking array from standard input without a temporary file', () => {
   const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
   const rows = [booking('one', '09:00', '10:00'), booking('two', '09:45', '11:00')]
