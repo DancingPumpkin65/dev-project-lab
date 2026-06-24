@@ -68,4 +68,6 @@ Convert electric potential across SI scales using `V`, `mV`, `uV`, `kV`.
 
 Convert electrical resistance across SI scales using `ohm`, `kohm`, `Mohm`, `mohm`.
 
+Convert charge and battery capacity units using `coulomb`, `Ah`, `mAh`, `uAh`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

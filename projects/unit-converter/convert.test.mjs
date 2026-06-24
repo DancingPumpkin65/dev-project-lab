@@ -19,6 +19,12 @@ test('convert electrical resistance across si scales', () => {
   assert.equal(convert(250, 'mohm', 'ohm'), 0.25)
 })
 
+test('convert charge and battery capacity units', () => {
+  assert.equal(convert(2, 'Ah', 'coulomb'), 7200)
+  assert.equal(convert(500, 'mAh', 'Ah'), 0.5)
+  assert.throws(() => convert(1, 'Ah', 'A'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
