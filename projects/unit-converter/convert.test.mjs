@@ -14,6 +14,11 @@ test('convert electric potential across si scales', () => {
   assert.throws(() => convert(1, 'V', 'A'), /same kind/)
 })
 
+test('convert electrical resistance across si scales', () => {
+  assert.equal(convert(4.7, 'kohm', 'ohm'), 4700)
+  assert.equal(convert(250, 'mohm', 'ohm'), 0.25)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
