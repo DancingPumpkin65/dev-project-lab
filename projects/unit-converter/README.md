@@ -70,4 +70,6 @@ Convert electrical resistance across SI scales using `ohm`, `kohm`, `Mohm`, `moh
 
 Convert charge and battery capacity units using `coulomb`, `Ah`, `mAh`, `uAh`.
 
+Capacitance supports `farad`, `mF`, `uF`, `nF`, `pF`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

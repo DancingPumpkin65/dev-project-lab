@@ -25,6 +25,11 @@ test('convert charge and battery capacity units', () => {
   assert.throws(() => convert(1, 'Ah', 'A'), /same kind/)
 })
 
+test('add capacitance conversions for component values', () => {
+  assert.ok(Math.abs(convert(0.1, 'uF', 'nF') - 100) < 1e-12)
+  assert.throws(() => convert(1, 'farad', 'F'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
