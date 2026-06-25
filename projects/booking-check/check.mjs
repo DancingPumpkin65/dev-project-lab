@@ -112,39 +112,66 @@ function parseBookings(source, jsonl) {
   return bookings
 }
 
+const usage = 'Usage: node check.mjs [options] (FILE | -)'
+const help = `${usage}
+
+Input
+  --jsonl                 Read one booking per line
+  -h, --help              Show this help
+  FILE or -               Read a file or standard input
+
+Conflict mode (default)
+  --details               Include the overlap times and duration
+  --fail-on-conflict      Return status 2 for conflicts
+
+Window mode
+  --from START --until END   Set UTC bounds (YYYY-MM-DDTHH:mmZ)
+  --min-minutes N            Keep openings of at least N minutes
+  --slot-minutes N           Suggest the first slot of exactly N minutes
+  --buffer-minutes N         Block turnaround time after bookings
+  --utilization              Report open and occupied minutes
+
+Both modes
+  --resource NAME         Select one named resource`
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
+      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
       allowPositionals: true
     })
-    if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
-      throw new Error('Usage: node check.mjs [--jsonl] [--from START --until END] (FILE | -)')
-    }
-    if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined || values.utilization)) {
-      throw new Error('Availability filters require --from and --until')
-    }
-    if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
-    if (values.from !== undefined && values['fail-on-conflict']) throw new Error('--fail-on-conflict requires conflict mode')
-    const slot = values['slot-minutes']
-    if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
-    const duration = slot ?? values['min-minutes']
-    if (values.utilization && duration !== undefined) throw new Error('--utilization cannot be combined with duration filters')
-    if (duration !== undefined && !/^[1-9]\d*$/.test(duration)) throw new Error('Minimum minutes must be a positive integer')
-    const buffer = values['buffer-minutes']
-    if (buffer !== undefined && !/^\d+$/.test(buffer)) throw new Error('Buffer minutes must be a nonnegative integer')
-    const filters = { resource: values.resource, bufferMinutes: buffer === undefined ? 0 : Number(buffer) }
-    const [file] = positionals
-    const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
-    const rows = parseBookings(source, values.jsonl)
-    const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
-      : values.utilization ? measureUtilization(rows, values.from, values.until, filters)
-        : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
-        : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
-    console.log(JSON.stringify(report, null, 2))
-    if (values['fail-on-conflict'] && report.conflicts.length) process.exitCode = 2
+    if (values.help) console.log(help)
+    else await runReport(values, positionals)
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
   }
+}
+
+async function runReport(values, positionals) {
+  if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
+    throw new Error(usage + '\nRun with --help for available options.')
+  }
+  if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined || values.utilization)) {
+    throw new Error('Availability filters require --from and --until')
+  }
+  if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
+  if (values.from !== undefined && values['fail-on-conflict']) throw new Error('--fail-on-conflict requires conflict mode')
+  const slot = values['slot-minutes']
+  if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
+  const duration = slot ?? values['min-minutes']
+  if (values.utilization && duration !== undefined) throw new Error('--utilization cannot be combined with duration filters')
+  if (duration !== undefined && !/^[1-9]\d*$/.test(duration)) throw new Error('Minimum minutes must be a positive integer')
+  const buffer = values['buffer-minutes']
+  if (buffer !== undefined && !/^\d+$/.test(buffer)) throw new Error('Buffer minutes must be a nonnegative integer')
+  const filters = { resource: values.resource, bufferMinutes: buffer === undefined ? 0 : Number(buffer) }
+  const [file] = positionals
+  const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
+  const rows = parseBookings(source, values.jsonl)
+  const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
+    : values.utilization ? measureUtilization(rows, values.from, values.until, filters)
+      : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
+      : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
+  console.log(JSON.stringify(report, null, 2))
+  if (values['fail-on-conflict'] && report.conflicts.length) process.exitCode = 2
 }

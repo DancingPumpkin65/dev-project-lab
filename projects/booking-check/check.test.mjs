@@ -110,6 +110,14 @@ test('imports JSON Lines and reports malformed records with physical line number
   assert.match(invalid.stderr, /Invalid JSON on line 3/)
 })
 
+test('shows grouped help without reading the input file', () => {
+  const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '-h', 'missing.json'], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Conflict mode/)
+  assert.match(result.stdout, /--slot-minutes/)
+})
+
 test('signals conflicts without hiding the report and keeps input errors distinct', () => {
   const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
   const rows = [booking('one', '09:00', '10:00'), booking('two', '09:30', '11:00')]

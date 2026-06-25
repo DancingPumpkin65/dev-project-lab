@@ -25,4 +25,6 @@ Pass `-` in place of the filename to read a JSON booking array from standard inp
 
 In conflict mode, use `--fail-on-conflict` to keep the JSON report and exit with status 2 when conflicts appear. Invalid input still exits with status 1.
 
+Run `node projects/booking-check/check.mjs --help` for the available modes and options.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.
