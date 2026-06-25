@@ -30,6 +30,11 @@ test('add capacitance conversions for component values', () => {
   assert.throws(() => convert(1, 'farad', 'F'), /same kind/)
 })
 
+test('add inductance conversions for coils', () => {
+  assert.ok(Math.abs(convert(2.2, 'mH', 'uH') - 2200) < 1e-12)
+  assert.ok(Math.abs(convert(500, 'nH', 'uH') - 0.5) < 1e-12)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

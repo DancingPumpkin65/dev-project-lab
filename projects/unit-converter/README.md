@@ -72,4 +72,6 @@ Convert charge and battery capacity units using `coulomb`, `Ah`, `mAh`, `uAh`.
 
 Capacitance supports `farad`, `mF`, `uF`, `nF`, `pF`.
 
+Inductance supports `H`, `mH`, `uH`, `nH`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

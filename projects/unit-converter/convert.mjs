@@ -22,6 +22,7 @@ const groups = {
   resistance: new Map([['ohm', 1], ['kohm', 1000], ['Mohm', 1000000], ['mohm', 0.001]]),
   electricCharge: new Map([['coulomb', 1], ['Ah', 3600], ['mAh', 3.6], ['uAh', 0.0036]]),
   capacitance: new Map([['farad', 1], ['mF', 0.001], ['uF', 0.000001], ['nF', 1e-9], ['pF', 1e-12]]),
+  inductance: new Map([['H', 1], ['mH', 0.001], ['uH', 0.000001], ['nH', 1e-9]]),
   length: new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048]]),
   mass: new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
   time: new Map([['s', 1], ['min', 60], ['h', 3600]]),
