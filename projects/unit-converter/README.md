@@ -74,4 +74,6 @@ Capacitance supports `farad`, `mF`, `uF`, `nF`, `pF`.
 
 Inductance supports `H`, `mH`, `uH`, `nH`.
 
+Conductance supports `S`, `mS`, `uS`, and `nS`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

@@ -35,6 +35,11 @@ test('add inductance conversions for coils', () => {
   assert.ok(Math.abs(convert(500, 'nH', 'uH') - 0.5) < 1e-12)
 })
 
+test('convert electrical conductance between si scales', () => {
+  assert.ok(Math.abs(convert(2, 'mS', 'uS') - 2000) < 1e-12)
+  assert.throws(() => convert(1, 'S', 'ohm'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
