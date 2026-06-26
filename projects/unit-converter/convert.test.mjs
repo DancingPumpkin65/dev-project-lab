@@ -40,6 +40,11 @@ test('convert electrical conductance between si scales', () => {
   assert.throws(() => convert(1, 'S', 'ohm'), /same kind/)
 })
 
+test('convert magnetic flux density between tesla and gauss', () => {
+  assert.equal(convert(10, 'gauss', 'mT'), 1)
+  assert.ok(Math.abs(convert(50, 'uT', 'gauss') - 0.5) < 1e-12)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

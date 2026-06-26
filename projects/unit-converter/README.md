@@ -76,4 +76,6 @@ Inductance supports `H`, `mH`, `uH`, `nH`.
 
 Conductance supports `S`, `mS`, `uS`, and `nS`.
 
+Magnetic flux density supports `T`, `mT`, `uT`, and `gauss`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
