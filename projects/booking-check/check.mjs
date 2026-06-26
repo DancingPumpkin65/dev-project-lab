@@ -66,9 +66,13 @@ export function findOpenTimes(rows, from, until, { resource, minMinutes = 1, buf
   if (end <= start) throw new Error('Window end must follow its start')
   if (!Number.isSafeInteger(minMinutes) || minMinutes < 1) throw new Error('Minimum minutes must be a positive integer')
   if (!Number.isSafeInteger(bufferMinutes) || bufferMinutes < 0) throw new Error('Buffer minutes must be a nonnegative integer')
+  return openIntervals(sortedBookings(rows), start, end, { resource, minMinutes, bufferMinutes })
+}
+
+function openIntervals(bookings, start, end, { resource, minMinutes = 1, bufferMinutes = 0 } = {}) {
   const gaps = []
   let cursor = start
-  for (const booking of sortedBookings(rows)) {
+  for (const booking of bookings) {
     if (booking.start >= end) break
     if (resource !== undefined && booking.resource !== resource) continue
     const blockedUntil = Math.min(end, booking.end + bufferMinutes * 60000)
@@ -92,9 +96,29 @@ export function findFirstSlot(rows, from, until, minutes, { resource, bufferMinu
 
 export function measureUtilization(rows, from, until, { resource, bufferMinutes } = {}) {
   const gaps = findOpenTimes(rows, from, until, { resource, bufferMinutes })
-  const windowMinutes = (parseTime(until) - parseTime(from)) / 60000
+  return summarizeWindow(gaps, parseTime(from), parseTime(until))
+}
+
+function summarizeWindow(gaps, start, end) {
+  const windowMinutes = (end - start) / 60000
   const openMinutes = gaps.reduce((sum, gap) => sum + (parseTime(gap.end) - parseTime(gap.start)) / 60000, 0)
   return { windowMinutes, openMinutes, occupiedMinutes: windowMinutes - openMinutes }
+}
+
+export function measureResourceUtilization(rows, from, until, { bufferMinutes = 0 } = {}) {
+  const start = parseTime(from)
+  const end = parseTime(until)
+  if (end <= start) throw new Error('Window end must follow its start')
+  if (!Number.isSafeInteger(bufferMinutes) || bufferMinutes < 0) throw new Error('Buffer minutes must be a nonnegative integer')
+  const groups = new Map()
+  for (const booking of sortedBookings(rows)) {
+    if (!groups.has(booking.resource)) groups.set(booking.resource, [])
+    groups.get(booking.resource).push(booking)
+  }
+  return [...groups].map(([resource, bookings]) => ({
+    resource: resource ?? null,
+    ...summarizeWindow(openIntervals(bookings, start, end, { bufferMinutes }), start, end)
+  }))
 }
 
 function parseBookings(source, jsonl) {
@@ -130,6 +154,7 @@ Window mode
   --slot-minutes N           Suggest the first slot of exactly N minutes
   --buffer-minutes N         Block turnaround time after bookings
   --utilization              Report open and occupied minutes
+  --by-resource              Break utilization down by resource
 
 Both modes
   --resource NAME         Select one named resource`
@@ -137,7 +162,7 @@ Both modes
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
+      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
       allowPositionals: true
     })
     if (values.help) console.log(help)
@@ -157,6 +182,9 @@ async function runReport(values, positionals) {
   }
   if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
   if (values.from !== undefined && values['fail-on-conflict']) throw new Error('--fail-on-conflict requires conflict mode')
+  if (values['by-resource'] && (!values.utilization || values.resource !== undefined)) {
+    throw new Error('--by-resource requires --utilization without a resource filter')
+  }
   const slot = values['slot-minutes']
   if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
   const duration = slot ?? values['min-minutes']
@@ -169,7 +197,8 @@ async function runReport(values, positionals) {
   const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
   const rows = parseBookings(source, values.jsonl)
   const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
-    : values.utilization ? measureUtilization(rows, values.from, values.until, filters)
+    : values.utilization ? (values['by-resource'] ? { resources: measureResourceUtilization(rows, values.from, values.until, filters) }
+      : measureUtilization(rows, values.from, values.until, filters))
       : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }
       : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
   console.log(JSON.stringify(report, null, 2))

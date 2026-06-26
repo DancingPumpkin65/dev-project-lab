@@ -19,7 +19,7 @@ Add `--buffer-minutes N` to availability or slot searches to reserve N minutes a
 
 Use `--resource NAME` in conflict mode to limit the report to that resource. Add `--details` to include the start, end, and duration of each overlap and its resource name.
 
-Add `--utilization` to a window to report its total, open, and occupied minutes. Overlapping bookings count once. Resource and buffer options apply. Duration filters are unavailable in this mode.
+Add `--utilization` to a window to report its total, open, and occupied minutes. Overlapping bookings count once. Resource and buffer options apply. Duration filters are unavailable in this mode. Combine `--utilization` with `--by-resource` to report each resource present in the input separately, including a `null` resource for unnamed bookings.
 
 Pass `-` in place of the filename to read a JSON booking array from standard input. Add `--jsonl` to read one booking object per nonblank line from a file or standard input.
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { findConflicts, findOpenTimes, findFirstSlot, measureUtilization } from './check.mjs'
+import { findConflicts, findOpenTimes, findFirstSlot, measureUtilization, measureResourceUtilization } from './check.mjs'
 
 function booking(id, start, end) {
   return { id, start: `2026-06-19T${start}Z`, end: `2026-06-19T${end}Z` }
@@ -135,6 +135,19 @@ test('reads a booking array from standard input without a temporary file', () =>
   const result = spawnSync(process.execPath, [cli, '-'], { input: JSON.stringify(rows), encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(JSON.parse(result.stdout), { conflicts: [['one', 'two']] })
+})
+
+test('reports separate occupancy for named and unnamed resources', () => {
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  const rows = [
+    { ...booking('studio', '09:00', '10:00'), resource: 'Studio' },
+    booking('default', '09:15', '09:45'),
+    { ...booking('desk', '11:00', '12:00'), resource: 'Desk' }
+  ]
+  assert.deepEqual(measureResourceUtilization(rows, from, until).map(({ resource, occupiedMinutes }) => [resource, occupiedMinutes]),
+    [['Studio', 60], [null, 30], ['Desk', 0]])
+  assert.deepEqual(measureResourceUtilization([], from, until), [])
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
