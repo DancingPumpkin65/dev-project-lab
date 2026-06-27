@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { findConflicts, findOpenTimes, findFirstSlot, measureUtilization, measureResourceUtilization } from './check.mjs'
+import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, measureUtilization, measureResourceUtilization } from './check.mjs'
 
 function booking(id, start, end) {
   return { id, start: `2026-06-19T${start}Z`, end: `2026-06-19T${end}Z` }
@@ -148,6 +148,17 @@ test('reports separate occupancy for named and unnamed resources', () => {
   assert.deepEqual(measureResourceUtilization(rows, from, until).map(({ resource, occupiedMinutes }) => [resource, occupiedMinutes]),
     [['Studio', 60], [null, 30], ['Desk', 0]])
   assert.deepEqual(measureResourceUtilization([], from, until), [])
+})
+
+test('merges buffered bookings and clips occupied intervals to window boundaries', () => {
+  const rows = [booking('one', '08:30', '09:20'), booking('two', '09:25', '10:00'), booking('three', '10:55', '11:30')]
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  assert.deepEqual(findBusyTimes(rows, from, until, { bufferMinutes: 5 }), [
+    { start: from, end: '2026-06-19T10:05Z' },
+    { start: '2026-06-19T10:55Z', end: until }
+  ])
+  assert.deepEqual(findBusyTimes([], from, until), [])
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {

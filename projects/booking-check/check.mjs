@@ -87,6 +87,18 @@ function openIntervals(bookings, start, end, { resource, minMinutes = 1, bufferM
   }))
 }
 
+export function findBusyTimes(rows, from, until, { resource, bufferMinutes } = {}) {
+  const open = findOpenTimes(rows, from, until, { resource, bufferMinutes })
+  const busy = []
+  let cursor = from
+  for (const gap of open) {
+    if (cursor < gap.start) busy.push({ start: cursor, end: gap.start })
+    cursor = gap.end
+  }
+  if (cursor < until) busy.push({ start: cursor, end: until })
+  return busy
+}
+
 export function findFirstSlot(rows, from, until, minutes, { resource, bufferMinutes } = {}) {
   const [gap] = findOpenTimes(rows, from, until, { resource, minMinutes: minutes, bufferMinutes })
   if (!gap) return null
@@ -153,6 +165,7 @@ Window mode
   --min-minutes N            Keep openings of at least N minutes
   --slot-minutes N           Suggest the first slot of exactly N minutes
   --buffer-minutes N         Block turnaround time after bookings
+  --busy                     Show merged occupied intervals
   --utilization              Report open and occupied minutes
   --by-resource              Break utilization down by resource
 
@@ -162,7 +175,7 @@ Both modes
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
+      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
       allowPositionals: true
     })
     if (values.help) console.log(help)
@@ -177,7 +190,7 @@ async function runReport(values, positionals) {
   if (positionals.length !== 1 || (values.from === undefined) !== (values.until === undefined)) {
     throw new Error(usage + '\nRun with --help for available options.')
   }
-  if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined || values.utilization)) {
+  if (values.from === undefined && (values['min-minutes'] !== undefined || values['slot-minutes'] !== undefined || values['buffer-minutes'] !== undefined || values.utilization || values.busy)) {
     throw new Error('Availability filters require --from and --until')
   }
   if (values.from !== undefined && values.details) throw new Error('--details requires conflict mode')
@@ -188,6 +201,9 @@ async function runReport(values, positionals) {
   const slot = values['slot-minutes']
   if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
   const duration = slot ?? values['min-minutes']
+  if (values.busy && (values.utilization || duration !== undefined)) {
+    throw new Error('--busy cannot be combined with utilization or duration filters')
+  }
   if (values.utilization && duration !== undefined) throw new Error('--utilization cannot be combined with duration filters')
   if (duration !== undefined && !/^[1-9]\d*$/.test(duration)) throw new Error('Minimum minutes must be a positive integer')
   const buffer = values['buffer-minutes']
@@ -197,6 +213,7 @@ async function runReport(values, positionals) {
   const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
   const rows = parseBookings(source, values.jsonl)
   const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
+    : values.busy ? { busy: findBusyTimes(rows, values.from, values.until, filters) }
     : values.utilization ? (values['by-resource'] ? { resources: measureResourceUtilization(rows, values.from, values.until, filters) }
       : measureUtilization(rows, values.from, values.until, filters))
       : slot !== undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), filters) }

@@ -27,4 +27,6 @@ In conflict mode, use `--fail-on-conflict` to keep the JSON report and exit with
 
 Run `node projects/booking-check/check.mjs --help` for the available modes and options.
 
+Use `--busy` with a window to list the merged intervals blocked by bookings. Resource and buffer options apply. Choose this mode separately from utilization or duration filtering.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.
