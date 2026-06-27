@@ -45,6 +45,11 @@ test('convert magnetic flux density between tesla and gauss', () => {
   assert.ok(Math.abs(convert(50, 'uT', 'gauss') - 0.5) < 1e-12)
 })
 
+test('convert flow rates for water and air', () => {
+  assert.ok(Math.abs(convert(60, 'L/min', 'L/s') - 1) < 1e-12)
+  assert.ok(Math.abs(convert(1, 'gal_US/min', 'L/min') - 3.785411784) < 1e-12)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

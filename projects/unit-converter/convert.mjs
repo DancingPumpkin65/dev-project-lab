@@ -30,6 +30,7 @@ const groups = {
   time: new Map([['s', 1], ['min', 60], ['h', 3600]]),
   area: new Map([['m2', 1], ['cm2', 0.0001], ['km2', 1e6], ['ft2', 0.3048 ** 2], ['ha', 10000], ['acre', 43560 * 0.3048 ** 2]]),
   volume: new Map([['L', 1], ['mL', 0.001], ['m3', 1000], ['ft3', 1000 * 0.3048 ** 3], ['gal_US', usGallonsInLitres], ['gal_imp', imperialGallonsInLitres]]),
+  volumeFlow: new Map([['L/s', 1], ['L/min', 1 / 60], ['m3/h', 1000 / 3600], ['gal_US/min', usGallonsInLitres / 60]]),
   density: new Map([['kg/m3', 1], ['g/cm3', 1000], ['kg/L', 1000], ['g/L', 1], ['lb/ft3', 0.45359237 / 0.3048 ** 3]]),
   speed: new Map([['m/s', 1], ['km/h', 1000 / 3600], ['mph', 1609.344 / 3600], ['ft/s', 0.3048], ['kn', 1852 / 3600]]),
   pace: new Map([['s/km', 1 / 1000], ['min/km', 60 / 1000], ['s/mi', 1 / 1609.344], ['min/mi', 60 / 1609.344]]),
