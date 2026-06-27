@@ -50,6 +50,12 @@ test('convert flow rates for water and air', () => {
   assert.ok(Math.abs(convert(1, 'gal_US/min', 'L/min') - 3.785411784) < 1e-12)
 })
 
+test('convert mass flow rates for throughput measurements', () => {
+  assert.equal(convert(3600, 'kg/h', 'kg/s'), 1)
+  assert.ok(Math.abs(convert(1, 'lb/h', 'kg/h') - 0.45359237) < 1e-12)
+  assert.throws(() => convert(1, 'kg/h', 'L/s'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

@@ -80,4 +80,6 @@ Magnetic flux density supports `T`, `mT`, `uT`, and `gauss`.
 
 Volumetric flow supports `L/s`, `L/min`, `m3/h`, and `gal_US/min`.
 
+Mass flow supports `kg/s`, `kg/h`, `g/s`, and `lb/h`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
