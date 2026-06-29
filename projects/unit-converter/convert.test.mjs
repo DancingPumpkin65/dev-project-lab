@@ -56,6 +56,11 @@ test('convert mass flow rates for throughput measurements', () => {
   assert.throws(() => convert(1, 'kg/h', 'L/s'), /same kind/)
 })
 
+test('add landscape and workshop area units', () => {
+  assert.ok(Math.abs(convert(1, 'ft2', 'in2') - 144) < 1e-12)
+  assert.ok(Math.abs(convert(1, 'mi2', 'acre') - 640) < 1e-10)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

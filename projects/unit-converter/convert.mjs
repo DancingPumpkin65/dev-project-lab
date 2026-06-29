@@ -28,7 +28,7 @@ const groups = {
   length: new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048]]),
   mass: new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
   time: new Map([['s', 1], ['min', 60], ['h', 3600]]),
-  area: new Map([['m2', 1], ['cm2', 0.0001], ['km2', 1e6], ['ft2', 0.3048 ** 2], ['ha', 10000], ['acre', 43560 * 0.3048 ** 2]]),
+  area: new Map([['m2', 1], ['cm2', 0.0001], ['km2', 1e6], ['ft2', 0.3048 ** 2], ['ha', 10000], ['acre', 43560 * 0.3048 ** 2], ['mm2', 1e-6], ['in2', 0.0254 ** 2], ['yd2', 0.9144 ** 2], ['mi2', 1609.344 ** 2]]),
   volume: new Map([['L', 1], ['mL', 0.001], ['m3', 1000], ['ft3', 1000 * 0.3048 ** 3], ['gal_US', usGallonsInLitres], ['gal_imp', imperialGallonsInLitres]]),
   volumeFlow: new Map([['L/s', 1], ['L/min', 1 / 60], ['m3/h', 1000 / 3600], ['gal_US/min', usGallonsInLitres / 60]]),
   massFlow: new Map([['kg/s', 1], ['kg/h', 1 / 3600], ['g/s', 0.001], ['lb/h', 0.45359237 / 3600]]),
