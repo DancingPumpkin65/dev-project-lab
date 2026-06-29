@@ -7,7 +7,7 @@ node projects/booking-check/check.mjs projects/booking-check/example.json
 node --test projects/booking-check/check.test.mjs
 ```
 
-Each booking needs a unique string ID and start and end times in `YYYY-MM-DDTHH:mmZ` UTC format. The end must follow the start. A booking starting at exactly the previous booking’s end is allowed. The sample returns one conflict, between workshop and repair. Invalid input exits with status 1. Add an optional `resource` string to a booking to check conflicts only against bookings with the same case-sensitive name. Bookings without a resource are checked against one another.
+Each booking needs a unique string ID and start and end times in minute precision with either `Z` or an explicit offset such as `+01:00`. Window bounds accept the same formats, and report timestamps use UTC. The end must follow the start. A booking starting at exactly the previous booking’s end is allowed. The sample returns one conflict, between workshop and repair. Invalid input exits with status 1. Add an optional `resource` string to a booking to check conflicts only against bookings with the same case-sensitive name. Bookings without a resource are checked against one another.
 
 Pass `--from START --until END` together to report availability within a UTC window. Overlapping or adjacent bookings block one continuous span. For the sample, a window of `2026-06-19T09:00Z` through `2026-06-19T12:00Z` returns one open interval from 10:15 to 11:00 UTC.
 

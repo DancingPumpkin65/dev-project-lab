@@ -161,9 +161,18 @@ test('merges buffered bookings and clips occupied intervals to window boundaries
   assert.deepEqual(findBusyTimes([], from, until), [])
 })
 
+test('normalizes offset bookings and window boundaries before comparing them', () => {
+  const rows = [{ id: 'local', start: '2026-06-19T10:00+01:00', end: '2026-06-19T11:00+01:00' }]
+  assert.deepEqual(findBusyTimes(rows, '2026-06-19T06:30-03:00', '2026-06-19T07:30-03:00'), [
+    { start: '2026-06-19T09:30Z', end: '2026-06-19T10:00Z' }
+  ])
+  assert.throws(() => findConflicts([{ ...rows[0], start: '2026-02-30T10:00+01:00' }]), /valid timestamp/)
+  assert.throws(() => findConflicts([{ ...rows[0], start: '2026-06-19T10:00+01:60' }]), /valid timestamp/)
+})
+
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
   const row = booking('first', '09:00', '10:00')
   assert.throws(() => findConflicts([row, row]), /Booking 2: Duplicate/)
-  assert.throws(() => findConflicts([{ ...row, start: '2026-02-30T09:00Z' }]), /valid UTC/)
+  assert.throws(() => findConflicts([{ ...row, start: '2026-02-30T09:00Z' }]), /valid timestamp/)
   assert.throws(() => findConflicts([{ ...row, end: row.start }]), /end must follow/)
 })

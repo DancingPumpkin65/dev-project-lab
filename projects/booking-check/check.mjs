@@ -4,12 +4,15 @@ import { text } from 'node:stream/consumers'
 import { parseArgs } from 'node:util'
 
 function parseTime(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/.test(value)) {
-    throw new Error('Use a UTC timestamp in YYYY-MM-DDTHH:mmZ format')
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+    throw new Error('Use a timestamp in YYYY-MM-DDTHH:mm format with Z or an explicit UTC offset')
   }
+  const wallTime = value.slice(0, 16) + 'Z'
+  const wall = Date.parse(wallTime)
   const time = Date.parse(value)
-  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 16) + 'Z' !== value) {
-    throw new Error('Use a valid UTC timestamp')
+  if (!Number.isFinite(wall) || formatTime(wall) !== wallTime || !Number.isFinite(time)
+    || new Date(time).toISOString().length !== 24) {
+    throw new Error('Use a valid timestamp with a UTC offset and a four-digit UTC year')
   }
   return time
 }
@@ -90,12 +93,13 @@ function openIntervals(bookings, start, end, { resource, minMinutes = 1, bufferM
 export function findBusyTimes(rows, from, until, { resource, bufferMinutes } = {}) {
   const open = findOpenTimes(rows, from, until, { resource, bufferMinutes })
   const busy = []
-  let cursor = from
+  const end = formatTime(parseTime(until))
+  let cursor = formatTime(parseTime(from))
   for (const gap of open) {
     if (cursor < gap.start) busy.push({ start: cursor, end: gap.start })
     cursor = gap.end
   }
-  if (cursor < until) busy.push({ start: cursor, end: until })
+  if (cursor < end) busy.push({ start: cursor, end })
   return busy
 }
 
@@ -161,7 +165,7 @@ Conflict mode (default)
   --fail-on-conflict      Return status 2 for conflicts
 
 Window mode
-  --from START --until END   Set UTC bounds (YYYY-MM-DDTHH:mmZ)
+  --from START --until END   Set bounds with Z or an explicit UTC offset
   --min-minutes N            Keep openings of at least N minutes
   --slot-minutes N           Suggest the first slot of exactly N minutes
   --buffer-minutes N         Block turnaround time after bookings
