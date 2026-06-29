@@ -84,4 +84,6 @@ Mass flow supports `kg/s`, `kg/h`, `g/s`, and `lb/h`.
 
 Additional area symbols include `mm2`, `in2`, `yd2`, and `mi2`.
 
+Additional length symbols include `mm`, `in`, `yd`, and `nmi`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

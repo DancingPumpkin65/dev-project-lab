@@ -61,6 +61,12 @@ test('add landscape and workshop area units', () => {
   assert.ok(Math.abs(convert(1, 'mi2', 'acre') - 640) < 1e-10)
 })
 
+test('add millimetre, inch, yard and nautical mile conversions', () => {
+  assert.ok(Math.abs(convert(36, 'in', 'yd') - 1) < 1e-12)
+  assert.equal(convert(1, 'nmi', 'm'), 1852)
+  assert.equal(convert(50, 'mm', 'cm'), 5)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
@@ -239,7 +245,7 @@ test('CLI lists supported units and rejects extra list arguments', () => {
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' })
   const list = run('--list')
   assert.equal(list.status, 0)
-  assert.match(list.stdout, /^length: m km cm mi ft$/m)
+  assert.match(list.stdout, /^length: m km cm mi ft mm in yd nmi$/m)
   assert.match(list.stdout, /^temperature: C F K$/m)
   assert.match(list.stdout, /^data: .*MiB/m)
   assert.equal(run('--list', 'extra').status, 1)
