@@ -24,7 +24,7 @@ Area supports `m2 cm2 km2 ft2 ha acre`. The acre uses 43,560 international squar
 
 Conversion definitions follow [NIST SP 811, Appendix B](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors).
 
-Volume supports `L mL m3 ft3 gal_US gal_imp`. U.S. liquid and imperial gallons have separate symbols.
+Volume supports `L mL uL cL cm3 in3 m3 ft3 gal_US gal_imp`. U.S. liquid and imperial gallons have separate symbols.
 
 Speed supports `m/s km/h mph ft/s kn`. A knot is one nautical mile per hour.
 

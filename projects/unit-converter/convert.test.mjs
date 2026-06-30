@@ -67,6 +67,12 @@ test('add millimetre, inch, yard and nautical mile conversions', () => {
   assert.equal(convert(50, 'mm', 'cm'), 5)
 })
 
+test('extend volume conversions for small and cubic measurements', () => {
+  assert.equal(convert(1, 'cm3', 'mL'), 1)
+  assert.ok(Math.abs(convert(1, 'in3', 'mL') - 16.387064) < 1e-12)
+  assert.ok(Math.abs(convert(250, 'uL', 'mL') - 0.25) < 1e-12)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
