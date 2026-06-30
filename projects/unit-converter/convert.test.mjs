@@ -73,6 +73,12 @@ test('extend volume conversions for small and cubic measurements', () => {
   assert.ok(Math.abs(convert(250, 'uL', 'mL') - 0.25) < 1e-12)
 })
 
+test('support laboratory milligrams and metric tonnes', () => {
+  assert.equal(convert(2, 't', 'kg'), 2000)
+  assert.ok(Math.abs(convert(500, 'ug', 'mg') - 0.5) < 1e-12)
+  assert.equal(convert(750, 'mg', 'g'), 0.75)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
