@@ -23,6 +23,8 @@ Add `--utilization` to a window to report its total, open, and occupied minutes.
 
 Pass `-` in place of the filename to read a JSON booking array from standard input. Add `--jsonl` to read one booking object per nonblank line from a file or standard input.
 
+Use `--booking ID` to show only conflicts involving one booking. An unknown ID is an input error.
+
 In conflict mode, use `--fail-on-conflict` to keep the JSON report and exit with status 2 when conflicts appear. Invalid input still exits with status 1.
 
 Run `node projects/booking-check/check.mjs --help` for the available modes and options.

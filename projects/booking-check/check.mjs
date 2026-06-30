@@ -43,13 +43,18 @@ function formatTime(time) {
   return new Date(time).toISOString().slice(0, 16) + 'Z'
 }
 
-export function findConflicts(rows, { details = false, resource } = {}) {
+export function findConflicts(rows, { details = false, resource, bookingId } = {}) {
   const activeByResource = new Map()
   const conflicts = []
-  for (const booking of sortedBookings(rows)) {
+  const bookings = sortedBookings(rows)
+  const selected = bookingId === undefined ? undefined : bookings.find(booking => booking.id === bookingId)
+  if (bookingId !== undefined && !selected) throw new Error(`Unknown booking ID: ${bookingId}`)
+  for (const booking of bookings) {
+    if (selected && (booking.resource !== selected.resource || booking.end <= selected.start || booking.start >= selected.end)) continue
     if (resource !== undefined && booking.resource !== resource) continue
     const active = (activeByResource.get(booking.resource) ?? []).filter(other => other.end > booking.start)
-    for (const other of active) {
+    const candidates = selected && booking !== selected ? active.filter(other => other === selected) : active
+    for (const other of candidates) {
       const ids = [other.id, booking.id]
       if (details) {
         const end = Math.min(other.end, booking.end)
@@ -163,6 +168,7 @@ Input
 Conflict mode (default)
   --details               Include the overlap times and duration
   --fail-on-conflict      Return status 2 for conflicts
+  --booking ID            Show conflicts involving just this booking
 
 Window mode
   --from START --until END   Set bounds with Z or an explicit UTC offset
@@ -179,7 +185,7 @@ Both modes
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' } },
+      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' }, booking: { type: 'string' } },
       allowPositionals: true
     })
     if (values.help) console.log(help)
@@ -202,6 +208,7 @@ async function runReport(values, positionals) {
   if (values['by-resource'] && (!values.utilization || values.resource !== undefined)) {
     throw new Error('--by-resource requires --utilization without a resource filter')
   }
+  if (values.from !== undefined && values.booking !== undefined) throw new Error('--booking requires conflict mode')
   const slot = values['slot-minutes']
   if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
   const duration = slot ?? values['min-minutes']
@@ -216,7 +223,7 @@ async function runReport(values, positionals) {
   const [file] = positionals
   const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
   const rows = parseBookings(source, values.jsonl)
-  const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource }) }
+  const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource, bookingId: values.booking }) }
     : values.busy ? { busy: findBusyTimes(rows, values.from, values.until, filters) }
     : values.utilization ? (values['by-resource'] ? { resources: measureResourceUtilization(rows, values.from, values.until, filters) }
       : measureUtilization(rows, values.from, values.until, filters))

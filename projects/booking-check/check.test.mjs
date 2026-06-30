@@ -170,6 +170,17 @@ test('normalizes offset bookings and window boundaries before comparing them', (
   assert.throws(() => findConflicts([{ ...rows[0], start: '2026-06-19T10:00+01:60' }]), /valid timestamp/)
 })
 
+test('limits conflict results to the selected booking and rejects unknown IDs', () => {
+  const rows = [
+    booking('earlier', '09:00', '10:15'),
+    booking('target', '09:40', '10:00'),
+    booking('later', '09:55', '11:00'),
+    { ...booking('elsewhere', '09:00', '10:30'), resource: 'Desk' }
+  ]
+  assert.deepEqual(findConflicts(rows, { bookingId: 'target' }), [['earlier', 'target'], ['target', 'later']])
+  assert.throws(() => findConflicts(rows, { bookingId: 'missing' }), /Unknown booking ID/)
+})
+
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
   const row = booking('first', '09:00', '10:00')
   assert.throws(() => findConflicts([row, row]), /Booking 2: Duplicate/)
