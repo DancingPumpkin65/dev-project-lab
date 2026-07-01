@@ -85,6 +85,21 @@ test('reports zero counts for an empty ledger and tracks state transitions', t =
   assert.equal(run('stats', 'extra').status, 1)
 })
 
+test('assigns and replaces due dates while preserving undated task output', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'First').status, 0)
+  assert.equal(run('add', 'Second').status, 0)
+  assert.equal(run('schedule', '1', '2027-02-29').status, 1)
+  assert.equal(run('schedule', '3', '2028-02-29').status, 1)
+  assert.equal(run('schedule', '1', '2028-02-29').status, 0)
+  assert.equal(run('schedule', '1', '2028-03-01').status, 0)
+  const tasks = run('list').stdout.trim().split('\n').map(line => JSON.parse(line))
+  assert.deepEqual(tasks, [
+    { id: 1, title: 'First', done: false, due: '2028-03-01' },
+    { id: 2, title: 'Second', done: false }
+  ])
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
