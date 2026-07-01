@@ -100,6 +100,22 @@ test('assigns and replaces due dates while preserving undated task output', t =>
   ])
 })
 
+test('agenda includes overdue and same-day pending tasks in due-date order', t => {
+  const { run } = fixture(t)
+  for (const title of ['Later', 'Today', 'Overdue', 'Finished', 'Unscheduled']) {
+    assert.equal(run('add', title).status, 0)
+  }
+  for (const [id, date] of [['1', '2028-03-02'], ['2', '2028-03-01'], ['3', '2028-02-29'], ['4', '2028-02-29']]) {
+    assert.equal(run('schedule', id, date).status, 0)
+  }
+  assert.equal(run('done', '4').status, 0)
+  const result = run('agenda', '2028-03-01')
+  assert.equal(result.status, 0)
+  assert.deepEqual(result.stdout.trim().split('\n').map(line => JSON.parse(line).id), [3, 2])
+  assert.equal(run('agenda', '2028-02-28').stdout, '')
+  assert.equal(run('agenda', '2028-02-30').status, 1)
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)

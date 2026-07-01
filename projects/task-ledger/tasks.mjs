@@ -6,6 +6,12 @@ function isDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
+function printTasks(tasks) {
+  for (const { id, title, done, due } of tasks) {
+    console.log(JSON.stringify({ id, title, done: Boolean(done), ...(due && { due }) }))
+  }
+}
+
 const [file, command, ...args] = process.argv.slice(2)
 let database
 try {
@@ -21,10 +27,11 @@ try {
     reopen: validId && args.length === 1,
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
-    schedule: validId && args.length === 2 && isDate(args[1])
+    schedule: validId && args.length === 2 && isDate(args[1]),
+    agenda: args.length === 1 && isDate(args[0])
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE)')
   }
 
   database = new DatabaseSync(file)
@@ -53,10 +60,15 @@ try {
          WHERE (? IS NULL OR done = ?) ORDER BY id`
       )
       const filter = listFilter ?? null
-      for (const task of tasks.iterate(filter, filter)) {
-        const { id, title, done, due } = task
-        console.log(JSON.stringify({ id, title, done: Boolean(done), ...(due && { due }) }))
-      }
+      printTasks(tasks.iterate(filter, filter))
+      break
+    }
+    case 'agenda': {
+      const tasks = database.prepare(`
+        SELECT id, title, done, date AS due FROM task_due JOIN tasks ON id = task_id
+        WHERE done = 0 AND date <= ? ORDER BY date, id
+      `)
+      printTasks(tasks.iterate(args[0]))
       break
     }
     case 'schedule': {
