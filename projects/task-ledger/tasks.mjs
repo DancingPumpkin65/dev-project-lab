@@ -19,6 +19,8 @@ try {
   const id = Number(args[0])
   const validId = /^[1-9][0-9]*$/.test(args[0] ?? '') && Number.isSafeInteger(id)
   const newTitle = args.slice(1).join(' ').trim()
+  const days = Number(args[1])
+  const validDays = /^[1-9][0-9]*$/.test(args[1] ?? '') && Number.isSafeInteger(days) && days <= 3660
   const listFilter = args.length === 1 ? { open: 0, done: 1 }[value] : undefined
   const valid = {
     add: Boolean(value),
@@ -29,10 +31,11 @@ try {
     stats: args.length === 0,
     schedule: validId && args.length === 2 && isDate(args[1]),
     agenda: args.length === 1 && isDate(args[0]),
-    unschedule: validId && args.length === 1
+    unschedule: validId && args.length === 1,
+    defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID | defer ID DAYS)')
   }
 
   database = new DatabaseSync(file)
@@ -80,6 +83,16 @@ try {
       `).run(args[1], id)
       if (!result.changes) throw new Error('Task not found')
       console.log(id)
+      break
+    }
+    case 'defer': {
+      const result = database.prepare(`
+        UPDATE task_due SET date = date(date, :modifier)
+        WHERE task_id = :id AND date(date, :modifier) IS NOT NULL
+        RETURNING date
+      `).get({ modifier: `+${days} days`, id })
+      if (!result) throw new Error('Task has no due date or the new date is out of range')
+      console.log(result.date)
       break
     }
     case 'unschedule': {

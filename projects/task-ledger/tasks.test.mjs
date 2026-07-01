@@ -127,6 +127,20 @@ test('unschedule is idempotent and keeps the pending task', t => {
   assert.deepEqual(JSON.parse(run('list').stdout), { id: 1, title: 'Read', done: false })
 })
 
+test('defers a scheduled date across leap day and leaves invalid moves unchanged', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'Review').status, 0)
+  assert.equal(run('defer', '1', '2').status, 1)
+  assert.equal(run('schedule', '1', '2028-02-28').status, 0)
+  assert.equal(run('defer', '1', '2').stdout.trim(), '2028-03-01')
+  assert.equal(run('defer', '1', '0').status, 1)
+  assert.equal(run('defer', '1', '9999').status, 1)
+  assert.equal(JSON.parse(run('list').stdout).due, '2028-03-01')
+  assert.equal(run('schedule', '1', '9999-12-31').status, 0)
+  assert.equal(run('defer', '1', '1').status, 1)
+  assert.equal(JSON.parse(run('list').stdout).due, '9999-12-31')
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
