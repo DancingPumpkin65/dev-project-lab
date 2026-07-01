@@ -28,10 +28,11 @@ try {
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
     schedule: validId && args.length === 2 && isDate(args[1]),
-    agenda: args.length === 1 && isDate(args[0])
+    agenda: args.length === 1 && isDate(args[0]),
+    unschedule: validId && args.length === 1
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | list [open|done] | done ID | reopen ID | rename ID TEXT | stats | schedule ID DATE | agenda DATE | unschedule ID)')
   }
 
   database = new DatabaseSync(file)
@@ -78,6 +79,12 @@ try {
         ON CONFLICT (task_id) DO UPDATE SET date = excluded.date
       `).run(args[1], id)
       if (!result.changes) throw new Error('Task not found')
+      console.log(id)
+      break
+    }
+    case 'unschedule': {
+      if (!database.prepare('SELECT id FROM tasks WHERE id = ?').get(id)) throw new Error('Task not found')
+      database.prepare('DELETE FROM task_due WHERE task_id = ?').run(id)
       console.log(id)
       break
     }

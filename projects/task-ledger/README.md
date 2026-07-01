@@ -11,6 +11,6 @@ node --test projects/task-ledger/tasks.test.mjs
 
 On a fresh database, the first command prints ID `1`. The list prints one JSON object per task in ID order. Use `list open` for pending tasks or `list done` for completed tasks. Use `reopen 1` to make a completed task pending again. Both `done` and `reopen` print the affected ID and are safe to repeat. Use `rename 1 "Review the draft"` to change a title while retaining its completion status. Run `stats` to report the `total`, `open`, and `done` counts as one JSON object. Invalid commands and missing IDs exit with status 1. Keep the database file to retain your tasks.
 
-Use `schedule ID YYYY-MM-DD` to assign or replace a due date. The list includes a `due` field for scheduled tasks. Use `agenda YYYY-MM-DD` to list pending tasks due on or before that date, earliest first.
+Use `schedule ID YYYY-MM-DD` to assign or replace a due date. The list includes a `due` field for scheduled tasks. Use `agenda YYYY-MM-DD` to list pending tasks due on or before that date, earliest first. Use `unschedule ID` to clear a due date while retaining the task. It is safe to repeat.
 
 Inspired by [todo.txt-cli](https://github.com/todotxt/todo.txt-cli). The SQLite format, code and tests are original.

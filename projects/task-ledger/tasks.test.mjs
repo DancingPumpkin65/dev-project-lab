@@ -116,6 +116,17 @@ test('agenda includes overdue and same-day pending tasks in due-date order', t =
   assert.equal(run('agenda', '2028-02-30').status, 1)
 })
 
+test('unschedule is idempotent and keeps the pending task', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'Read').status, 0)
+  assert.equal(run('schedule', '1', '2028-02-29').status, 0)
+  assert.equal(run('unschedule', '1').stdout.trim(), '1')
+  assert.equal(run('unschedule', '1').status, 0)
+  assert.equal(run('unschedule', '2').status, 1)
+  assert.equal(run('agenda', '2028-02-29').stdout, '')
+  assert.deepEqual(JSON.parse(run('list').stdout), { id: 1, title: 'Read', done: false })
+})
+
 test('rejects invalid commands before touching disk and reports missing IDs', t => {
   const { file, run } = fixture(t)
   assert.equal(run('add', '  ').status, 1)
