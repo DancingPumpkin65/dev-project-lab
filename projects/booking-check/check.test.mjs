@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, rmdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, measureUtilization, measureResourceUtilization } from './check.mjs'
@@ -179,6 +182,25 @@ test('limits conflict results to the selected booking and rejects unknown IDs', 
   ]
   assert.deepEqual(findConflicts(rows, { bookingId: 'target' }), [['earlier', 'target'], ['target', 'later']])
   assert.throws(() => findConflicts(rows, { bookingId: 'missing' }), /Unknown booking ID/)
+})
+
+test('checks a proposed booking against stdin and ignores unrelated conflicts', t => {
+  const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
+  const dir = mkdtempSync(join(tmpdir(), 'booking-candidate-'))
+  const candidate = join(dir, 'candidate.json')
+  t.after(() => {
+    rmSync(candidate, { force: true })
+    rmdirSync(dir)
+  })
+  const rows = [booking('first', '09:00', '10:00'), booking('second', '09:15', '09:40')]
+  const run = () => spawnSync(process.execPath, [cli, '--candidate', candidate, '-'],
+    { input: JSON.stringify(rows), encoding: 'utf8' })
+  writeFileSync(candidate, JSON.stringify(booking('proposed', '09:45', '10:30')))
+  const result = run()
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout).conflicts, [['first', 'proposed']])
+  writeFileSync(candidate, JSON.stringify(rows[0]))
+  assert.match(run().stderr, /Duplicate booking ID/)
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {

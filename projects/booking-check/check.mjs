@@ -169,6 +169,7 @@ Conflict mode (default)
   --details               Include the overlap times and duration
   --fail-on-conflict      Return status 2 for conflicts
   --booking ID            Show conflicts involving just this booking
+  --candidate FILE        Check a proposed booking from a JSON object file
 
 Window mode
   --from START --until END   Set bounds with Z or an explicit UTC offset
@@ -185,7 +186,7 @@ Both modes
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' }, booking: { type: 'string' } },
+      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' }, booking: { type: 'string' }, candidate: { type: 'string' } },
       allowPositionals: true
     })
     if (values.help) console.log(help)
@@ -209,6 +210,9 @@ async function runReport(values, positionals) {
     throw new Error('--by-resource requires --utilization without a resource filter')
   }
   if (values.from !== undefined && values.booking !== undefined) throw new Error('--booking requires conflict mode')
+  if (values.candidate !== undefined && (values.from !== undefined || values.booking !== undefined || values.resource !== undefined)) {
+    throw new Error('--candidate requires conflict mode without --booking or --resource')
+  }
   const slot = values['slot-minutes']
   if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
   const duration = slot ?? values['min-minutes']
@@ -223,7 +227,15 @@ async function runReport(values, positionals) {
   const [file] = positionals
   const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
   const rows = parseBookings(source, values.jsonl)
-  const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource, bookingId: values.booking }) }
+  let bookingId = values.booking
+  if (values.candidate !== undefined) {
+    if (!Array.isArray(rows)) throw new Error('Expected a JSON array of bookings')
+    const candidate = parseBookings(await readFile(values.candidate, 'utf8'))
+    if (typeof candidate?.id !== 'string' || !candidate.id.trim()) throw new Error('Expected a nonempty candidate booking ID')
+    rows.push(candidate)
+    bookingId = candidate.id
+  }
+  const report = values.from === undefined ? { conflicts: findConflicts(rows, { details: values.details, resource: values.resource, bookingId }) }
     : values.busy ? { busy: findBusyTimes(rows, values.from, values.until, filters) }
     : values.utilization ? (values['by-resource'] ? { resources: measureResourceUtilization(rows, values.from, values.until, filters) }
       : measureUtilization(rows, values.from, values.until, filters))
