@@ -27,7 +27,7 @@ const groups = {
   magneticFluxDensity: new Map([['T', 1], ['mT', 1e-3], ['uT', 1e-6], ['gauss', 1e-4]]),
   length: new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048], ['mm', 0.001], ['in', 0.0254], ['yd', 0.9144], ['nmi', 1852]]),
   mass: new Map([['kg', 1], ['g', 0.001], ['mg', 1e-6], ['ug', 1e-9], ['t', 1000], ['lb', 0.45359237], ['oz', 0.028349523125]]),
-  time: new Map([['s', 1], ['min', 60], ['h', 3600]]),
+  time: new Map([['s', 1], ['ms', 1e-3], ['us', 1e-6], ['ns', 1e-9], ['min', 60], ['h', 3600], ['d', 86400], ['wk', 604800]]),
   area: new Map([['m2', 1], ['cm2', 0.0001], ['km2', 1e6], ['ft2', 0.3048 ** 2], ['ha', 10000], ['acre', 43560 * 0.3048 ** 2], ['mm2', 1e-6], ['in2', 0.0254 ** 2], ['yd2', 0.9144 ** 2], ['mi2', 1609.344 ** 2]]),
   volume: new Map([['L', 1], ['mL', 0.001], ['uL', 1e-6], ['cL', 0.01], ['cm3', 0.001], ['in3', 1000 * 0.0254 ** 3], ['m3', 1000], ['ft3', 1000 * 0.3048 ** 3], ['gal_US', usGallonsInLitres], ['gal_imp', imperialGallonsInLitres]]),
   volumeFlow: new Map([['L/s', 1], ['L/min', 1 / 60], ['m3/h', 1000 / 3600], ['gal_US/min', usGallonsInLitres / 60]]),

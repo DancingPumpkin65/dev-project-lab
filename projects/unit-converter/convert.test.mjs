@@ -79,6 +79,12 @@ test('support laboratory milligrams and metric tonnes', () => {
   assert.equal(convert(750, 'mg', 'g'), 0.75)
 })
 
+test('add subsecond and fixed-day time conversions', () => {
+  assert.equal(convert(2, 'wk', 'd'), 14)
+  assert.ok(Math.abs(convert(1500, 'us', 'ms') - 1.5) < 1e-12)
+  assert.equal(convert(1, 'd', 'h'), 24)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
