@@ -8,7 +8,7 @@ const poundForce = 0.45359237 * 9.80665
 
 const dataSizes = new Map([
   ['bit', 1 / 8], ['B', 1], ['kB', 1000], ['MB', 1000 ** 2], ['GB', 1000 ** 3],
-  ['KiB', 1024], ['MiB', 1024 ** 2], ['GiB', 1024 ** 3]
+  ['KiB', 1024], ['MiB', 1024 ** 2], ['GiB', 1024 ** 3], ['TB', 1000 ** 4], ['TiB', 1024 ** 4]
 ])
 
 const dataRates = new Map([...dataSizes].map(([symbol, factor]) => [symbol + '/s', factor]))

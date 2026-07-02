@@ -85,6 +85,12 @@ test('add subsecond and fixed-day time conversions', () => {
   assert.equal(convert(1, 'd', 'h'), 24)
 })
 
+test('support terabyte and tebibyte quantities and transfer rates', () => {
+  assert.equal(convert(1, 'TB', 'GB'), 1000)
+  assert.equal(convert(1, 'TiB', 'GiB'), 1024)
+  assert.equal(convert(1, 'TiB/s', 'GiB/s'), 1024)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
