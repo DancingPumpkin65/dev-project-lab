@@ -34,7 +34,7 @@ Energy supports `J kJ MJ Wh kWh cal kcal`. The calorie uses the thermochemical d
 
 Power supports `W kW MW hp_electric hp_metric`. Electric and metric horsepower have distinct factors.
 
-Plane angles support `rad deg turn grad arcmin`. Negative values represent rotation in the opposite direction.
+Plane angles support `rad deg turn grad arcmin arcsec mrad`. Negative values represent rotation in the opposite direction.
 
 Frequency supports `Hz kHz MHz GHz rpm`. One revolution per minute represents one cycle per 60 seconds.
 

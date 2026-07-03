@@ -96,6 +96,11 @@ test('support weather pressure and vacuum gauge scales', () => {
   assert.ok(Math.abs(convert(760, 'Torr', 'atm') - 1) < 1e-12)
 })
 
+test('support fine angular measurements in milliradians and arcseconds', () => {
+  assert.ok(Math.abs(convert(3600, 'arcsec', 'deg') - 1) < 1e-12)
+  assert.equal(convert(1000, 'mrad', 'rad'), 1)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
