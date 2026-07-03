@@ -91,6 +91,11 @@ test('support terabyte and tebibyte quantities and transfer rates', () => {
   assert.equal(convert(1, 'TiB/s', 'GiB/s'), 1024)
 })
 
+test('support weather pressure and vacuum gauge scales', () => {
+  assert.equal(convert(1013.25, 'hPa', 'mbar'), 1013.25)
+  assert.ok(Math.abs(convert(760, 'Torr', 'atm') - 1) < 1e-12)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
