@@ -193,7 +193,7 @@ test('checks a proposed booking against stdin and ignores unrelated conflicts', 
     rmdirSync(dir)
   })
   const rows = [booking('first', '09:00', '10:00'), booking('second', '09:15', '09:40')]
-  const run = () => spawnSync(process.execPath, [cli, '--candidate', candidate, '-'],
+  const run = (...flags) => spawnSync(process.execPath, [cli, '--candidate', candidate, ...flags, '-'],
     { input: JSON.stringify(rows), encoding: 'utf8' })
   writeFileSync(candidate, JSON.stringify(booking('proposed', '09:45', '10:30')))
   const result = run()
@@ -201,6 +201,12 @@ test('checks a proposed booking against stdin and ignores unrelated conflicts', 
   assert.deepEqual(JSON.parse(result.stdout).conflicts, [['first', 'proposed']])
   writeFileSync(candidate, JSON.stringify(rows[0]))
   assert.match(run().stderr, /Duplicate booking ID/)
+  writeFileSync(candidate, JSON.stringify(booking('first', '10:00', '11:00')))
+  const moved = run('--reschedule')
+  assert.equal(moved.status, 0, moved.stderr)
+  assert.deepEqual(JSON.parse(moved.stdout).conflicts, [])
+  writeFileSync(candidate, JSON.stringify(booking('missing', '10:00', '11:00')))
+  assert.match(run('--reschedule').stderr, /Unknown booking ID/)
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
