@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, measureUtilization, measureResourceUtilization } from './check.mjs'
+import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, measureUtilization, measureResourceUtilization, normalizeSchedule } from './check.mjs'
 
 function booking(id, start, end) {
   return { id, start: `2026-06-19T${start}Z`, end: `2026-06-19T${end}Z` }
@@ -207,6 +207,20 @@ test('checks a proposed booking against stdin and ignores unrelated conflicts', 
   assert.deepEqual(JSON.parse(moved.stdout).conflicts, [])
   writeFileSync(candidate, JSON.stringify(booking('missing', '10:00', '11:00')))
   assert.match(run('--reschedule').stderr, /Unknown booking ID/)
+})
+
+test('normalizes UTC offsets and emits a schedule that the checker can read again', () => {
+  const rows = [
+    { ...booking('later', '11:00', '12:00'), resource: 'Desk' },
+    { id: 'earlier', start: '2026-06-19T12:00+03:00', end: '2026-06-19T13:00+03:00', resource: 'Desk' },
+    booking('other', '08:00', '09:00')
+  ]
+  const result = normalizeSchedule(rows, { resource: 'Desk' })
+  assert.deepEqual(result, [
+    { ...booking('earlier', '09:00', '10:00'), resource: 'Desk' }, rows[0]
+  ])
+  assert.deepEqual(findConflicts(result), [])
+  assert.deepEqual(normalizeSchedule(rows, { resource: 'missing' }), [])
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {

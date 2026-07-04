@@ -31,4 +31,6 @@ Run `node projects/booking-check/check.mjs --help` for the available modes and o
 
 Use `--busy` with a window to list the merged intervals blocked by bookings. Resource and buffer options apply. Choose this mode separately from utilization or duration filtering.
 
+Use `--normalize` to export a validated JSON booking array, sorted by start time with timestamps converted to UTC. The output can be used as input for another Booking Check command. Add `--resource NAME` to export only that resource.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.

@@ -43,6 +43,17 @@ function formatTime(time) {
   return new Date(time).toISOString().slice(0, 16) + 'Z'
 }
 
+export function normalizeSchedule(rows, { resource } = {}) {
+  return sortedBookings(rows)
+    .filter(booking => resource === undefined || booking.resource === resource)
+    .map(booking => ({
+      id: booking.id,
+      start: formatTime(booking.start),
+      end: formatTime(booking.end),
+      ...(booking.resource !== undefined && { resource: booking.resource })
+    }))
+}
+
 export function findConflicts(rows, { details = false, resource, bookingId } = {}) {
   const activeByResource = new Map()
   const conflicts = []
@@ -181,13 +192,16 @@ Window mode
   --utilization              Report open and occupied minutes
   --by-resource              Break utilization down by resource
 
-Both modes
+Schedule export
+  --normalize             Write a validated booking array sorted by UTC start
+
+All modes
   --resource NAME         Select one named resource`
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' }, booking: { type: 'string' }, candidate: { type: 'string' }, reschedule: { type: 'boolean' } },
+      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' }, booking: { type: 'string' }, candidate: { type: 'string' }, reschedule: { type: 'boolean' }, normalize: { type: 'boolean' } },
       allowPositionals: true
     })
     if (values.help) console.log(help)
@@ -215,6 +229,10 @@ async function runReport(values, positionals) {
     throw new Error('--candidate requires conflict mode without --booking or --resource')
   }
   if (values.reschedule && values.candidate === undefined) throw new Error('--reschedule requires --candidate')
+  if (values.normalize && (values.from !== undefined || values.details || values['fail-on-conflict']
+    || values.booking !== undefined || values.candidate !== undefined)) {
+    throw new Error('--normalize is a standalone report mode')
+  }
   const slot = values['slot-minutes']
   if (slot !== undefined && values['min-minutes'] !== undefined) throw new Error('Choose one duration option')
   const duration = slot ?? values['min-minutes']
@@ -229,6 +247,10 @@ async function runReport(values, positionals) {
   const [file] = positionals
   const source = file === '-' ? await text(process.stdin) : await readFile(file, 'utf8')
   const rows = parseBookings(source, values.jsonl)
+  if (values.normalize) {
+    console.log(JSON.stringify(normalizeSchedule(rows, { resource: values.resource }), null, 2))
+    return
+  }
   let bookingId = values.booking
   if (values.candidate !== undefined) {
     if (!Array.isArray(rows)) throw new Error('Expected a JSON array of bookings')
