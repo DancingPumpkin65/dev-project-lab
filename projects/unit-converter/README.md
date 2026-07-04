@@ -26,7 +26,7 @@ Conversion definitions follow [NIST SP 811, Appendix B](https://www.nist.gov/pml
 
 Volume supports `L mL uL cL cm3 in3 m3 ft3 gal_US gal_imp`. U.S. liquid and imperial gallons have separate symbols.
 
-Speed supports `m/s km/h mph ft/s kn`. A knot is one nautical mile per hour.
+Speed supports `m/s km/h mph ft/s cm/s m/min ft/min kn`. A knot is one nautical mile per hour.
 
 Pressure supports `Pa kPa MPa bar hPa mbar atm Torr psi`. Conversion uses the standard atmosphere and standard gravity definitions.
 

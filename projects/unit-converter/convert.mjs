@@ -33,7 +33,7 @@ const groups = {
   volumeFlow: new Map([['L/s', 1], ['L/min', 1 / 60], ['m3/h', 1000 / 3600], ['gal_US/min', usGallonsInLitres / 60]]),
   massFlow: new Map([['kg/s', 1], ['kg/h', 1 / 3600], ['g/s', 0.001], ['lb/h', 0.45359237 / 3600]]),
   density: new Map([['kg/m3', 1], ['g/cm3', 1000], ['kg/L', 1000], ['g/L', 1], ['lb/ft3', 0.45359237 / 0.3048 ** 3]]),
-  speed: new Map([['m/s', 1], ['km/h', 1000 / 3600], ['mph', 1609.344 / 3600], ['ft/s', 0.3048], ['kn', 1852 / 3600]]),
+  speed: new Map([['m/s', 1], ['km/h', 1000 / 3600], ['mph', 1609.344 / 3600], ['ft/s', 0.3048], ['cm/s', 0.01], ['m/min', 1 / 60], ['ft/min', 0.3048 / 60], ['kn', 1852 / 3600]]),
   pace: new Map([['s/km', 1 / 1000], ['min/km', 60 / 1000], ['s/mi', 1 / 1609.344], ['min/mi', 60 / 1609.344]]),
   fuelEconomy: new Map([['km/L', 1], ['mpg_US', mileInKilometres / usGallonsInLitres], ['mpg_imp', mileInKilometres / imperialGallonsInLitres]]),
   fuelConsumption: new Map([['L/100km', 0.01], ['L/km', 1]]),

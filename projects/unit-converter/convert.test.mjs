@@ -101,6 +101,11 @@ test('support fine angular measurements in milliradians and arcseconds', () => {
   assert.equal(convert(1000, 'mrad', 'rad'), 1)
 })
 
+test('support centimetres per second and industrial line speeds', () => {
+  assert.equal(convert(120, 'm/min', 'm/s'), 2)
+  assert.ok(Math.abs(convert(60, 'ft/min', 'cm/s') - 30.48) < 1e-12)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)
