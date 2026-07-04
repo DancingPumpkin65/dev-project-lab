@@ -41,7 +41,7 @@ const groups = {
   force: new Map([['N', 1], ['kN', 1000], ['lbf', poundForce], ['kgf', 9.80665]]),
   torque: new Map([['N*m', 1], ['kN*m', 1000], ['lbf*ft', poundForce * 0.3048], ['lbf*in', poundForce * 0.0254]]),
   pressure: new Map([['Pa', 1], ['kPa', 1000], ['MPa', 1e6], ['bar', 100000], ['hPa', 100], ['mbar', 100], ['atm', 101325], ['Torr', 101325 / 760], ['psi', poundForce / 0.0254 ** 2]]),
-  energy: new Map([['J', 1], ['kJ', 1000], ['MJ', 1e6], ['Wh', 3600], ['kWh', 3.6e6], ['cal', 4.184], ['kcal', 4184]]),
+  energy: new Map([['J', 1], ['kJ', 1000], ['MJ', 1e6], ['GJ', 1e9], ['Wh', 3600], ['kWh', 3.6e6], ['MWh', 3.6e9], ['cal', 4.184], ['kcal', 4184]]),
   power: new Map([['W', 1], ['kW', 1000], ['MW', 1e6], ['hp_electric', 746], ['hp_metric', 735.49875]]),
   angle: new Map([['rad', 1], ['deg', Math.PI / 180], ['turn', 2 * Math.PI], ['grad', Math.PI / 200], ['arcmin', Math.PI / 10800], ['arcsec', Math.PI / 648000], ['mrad', 0.001]]),
   temperatureDifference: new Map([['delta_C', 1], ['delta_F', 5 / 9], ['delta_K', 1]]),

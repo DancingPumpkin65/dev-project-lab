@@ -106,6 +106,12 @@ test('support centimetres per second and industrial line speeds', () => {
   assert.ok(Math.abs(convert(60, 'ft/min', 'cm/s') - 30.48) < 1e-12)
 })
 
+test('support industrial energy reports in megawatt-hours and gigajoules', () => {
+  assert.equal(convert(1, 'MWh', 'kWh'), 1000)
+  assert.ok(Math.abs(convert(1, 'MWh', 'GJ') - 3.6) < 1e-12)
+  assert.throws(() => convert(1, 'MWh', 'MW'), /same kind/)
+})
+
 test('converts length, mass and time', () => {
   assert.equal(convert(2, 'km', 'm'), 2000)
   assert.equal(convert(2, 'lb', 'kg'), 0.90718474)

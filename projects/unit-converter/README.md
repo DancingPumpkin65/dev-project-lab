@@ -30,7 +30,7 @@ Speed supports `m/s km/h mph ft/s cm/s m/min ft/min kn`. A knot is one nautical 
 
 Pressure supports `Pa kPa MPa bar hPa mbar atm Torr psi`. Conversion uses the standard atmosphere and standard gravity definitions.
 
-Energy supports `J kJ MJ Wh kWh cal kcal`. The calorie uses the thermochemical definition.
+Energy supports `J kJ MJ GJ Wh kWh MWh cal kcal`. The calorie uses the thermochemical definition.
 
 Power supports `W kW MW hp_electric hp_metric`. Electric and metric horsepower have distinct factors.
 
