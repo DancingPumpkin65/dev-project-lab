@@ -223,6 +223,19 @@ test('normalizes UTC offsets and emits a schedule that the checker can read agai
   assert.deepEqual(normalizeSchedule(rows, { resource: 'missing' }), [])
 })
 
+test('can suggest a new slot that overlaps the old time of the booking being moved', () => {
+  const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
+  const rows = [booking('fixed', '09:00', '09:45'), booking('moving', '10:00', '10:30')]
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  const run = id => spawnSync(process.execPath, [cli, '--from', from, '--until', until, '--slot-minutes', '45', '--ignore-booking', id, '-'],
+    { input: JSON.stringify(rows), encoding: 'utf8' })
+  const result = run('moving')
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout).slot, { start: '2026-06-19T09:45Z', end: '2026-06-19T10:30Z' })
+  assert.match(run('missing').stderr, /Unknown booking ID/)
+})
+
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
   const row = booking('first', '09:00', '10:00')
   assert.throws(() => findConflicts([row, row]), /Booking 2: Duplicate/)

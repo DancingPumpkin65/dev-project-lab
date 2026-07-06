@@ -13,7 +13,7 @@ Pass `--from START --until END` together to report availability within a UTC win
 
 Use `--resource NAME` to find open time for one named resource. Without a resource filter, availability is time when all resources are open. Use `--min-minutes N` to keep only openings long enough for a booking.
 
-Use `--slot-minutes N` with a window to return the earliest slot of exactly N minutes, or `null` when no slot fits. Choose either `--slot-minutes` or `--min-minutes`.
+Use `--slot-minutes N` with a window to return the earliest slot of exactly N minutes, or `null` when no slot fits. Choose either `--slot-minutes` or `--min-minutes`. When finding a new time for a reservation, add `--ignore-booking ID` to exclude its current slot and any turnaround buffer it would have applied.
 
 Add `--buffer-minutes N` to availability or slot searches to reserve N minutes after each existing booking, including bookings that end just before the window.
 
