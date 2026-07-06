@@ -39,6 +39,17 @@ test('lists only pending tasks due before the reference date', t => {
   assert.equal(JSON.parse(result.stdout).id, 1)
 })
 
+test('lists upcoming pending tasks in due-date order', t => {
+  const { run } = fixture(t)
+  for (const title of ['Later', 'Today', 'Soon']) assert.equal(run('add', title).status, 0)
+  assert.equal(run('schedule', '1', '2026-07-09').status, 0)
+  assert.equal(run('schedule', '2', '2026-07-06').status, 0)
+  assert.equal(run('schedule', '3', '2026-07-07').status, 0)
+  const result = run('upcoming', '2026-07-06')
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(result.stdout.trim().split('\n').map(line => JSON.parse(line).id), [3, 1])
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
