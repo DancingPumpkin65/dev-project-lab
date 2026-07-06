@@ -16,6 +16,29 @@ function fixture(t) {
   return { file, run: (...args) => spawnSync(process.execPath, [cli, file, ...args], { encoding: 'utf8' }) }
 }
 
+test('lists just the requested due date and excludes completed tasks', t => {
+  const { run } = fixture(t)
+  for (const title of ['Earlier', 'On day', 'Completed']) assert.equal(run('add', title).status, 0)
+  assert.equal(run('schedule', '1', '2026-07-05').status, 0)
+  assert.equal(run('schedule-many', '2026-07-06', '2', '3').status, 0)
+  assert.equal(run('done', '3').status, 0)
+  const result = run('due-on', '2026-07-06')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).id, 2)
+  assert.equal(run('due-on', '2026-07-07').stdout, '')
+})
+
+test('lists only pending tasks due before the reference date', t => {
+  const { run } = fixture(t)
+  for (const title of ['Overdue', 'Today', 'Finished']) assert.equal(run('add', title).status, 0)
+  assert.equal(run('schedule-many', '2026-07-05', '1', '3').status, 0)
+  assert.equal(run('schedule', '2', '2026-07-06').status, 0)
+  assert.equal(run('done', '3').status, 0)
+  const result = run('overdue', '2026-07-06')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).id, 1)
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
@@ -247,6 +270,18 @@ test('show returns one task with due date and distinguishes missing IDs', t => {
   assert.equal(absent.status, 1)
   assert.equal(absent.stdout, '')
   assert.match(absent.stderr, /Task 3 not found/)
+})
+
+test('lists just the requested due date and excludes completed tasks', t => {
+  const { run } = fixture(t)
+  for (const title of ['Earlier', 'On day', 'Completed']) assert.equal(run('add', title).status, 0)
+  assert.equal(run('schedule', '1', '2026-07-05').status, 0)
+  assert.equal(run('schedule-many', '2026-07-06', '2', '3').status, 0)
+  assert.equal(run('done', '3').status, 0)
+  const result = run('due-on', '2026-07-06')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).id, 2)
+  assert.equal(run('due-on', '2026-07-07').stdout, '')
 })
 
 test('lists only pending tasks without due dates', t => {

@@ -111,6 +111,8 @@ try {
     restore: args.length === 1 && Boolean(args[0]),
     schedule: validId && args.length === 2 && isDate(args[1]),
     'schedule-many': args.length > 1 && isDate(args[0]) && args.slice(1).every(isId),
+    'due-on': args.length === 1 && isDate(args[0]),
+    overdue: args.length === 1 && isDate(args[0]),
     agenda: args.length === 1 && isDate(args[0]),
     'agenda-between': args.length === 2 && args.every(isDate) && args[0] <= args[1],
     unschedule: validId && args.length === 1,
@@ -118,7 +120,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -213,9 +215,18 @@ try {
       printTasks(tasks.iterate())
       break
     }
+    case 'overdue': {
+      const tasks = database.prepare(`
+        SELECT id, title, done, date AS due FROM task_due JOIN tasks ON id = task_id
+        WHERE done = 0 AND date < ? ORDER BY date, id
+      `)
+      printTasks(tasks.iterate(args[0]))
+      break
+    }
     case 'agenda':
-    case 'agenda-between': {
-      const [start, end] = command === 'agenda' ? [null, args[0]] : args
+    case 'agenda-between':
+    case 'due-on': {
+      const [start, end] = command === 'agenda' ? [null, args[0]] : command === 'due-on' ? [args[0], args[0]] : args
       const tasks = database.prepare(`
         SELECT id, title, done, date AS due FROM task_due JOIN tasks ON id = task_id
         WHERE done = 0 AND date <= ? AND (? IS NULL OR date >= ?) ORDER BY date, id
