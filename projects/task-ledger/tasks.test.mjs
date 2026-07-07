@@ -60,6 +60,17 @@ test('agenda-focus search matches pending titles only', t => {
   assert.equal(JSON.parse(result.stdout).id, 2)
 })
 
+test('agenda-focus next chooses the earliest pending date and breaks ties by ID', t => {
+  const { run } = fixture(t)
+  assert.equal(run('next').stdout, '')
+  for (const label of ['Later', 'First', 'Second']) assert.equal(run('add', label).status, 0)
+  assert.equal(run('schedule', '1', '2026-07-09').status, 0)
+  assert.equal(run('schedule-many', '2026-07-08', '2', '3').status, 0)
+  assert.equal(JSON.parse(run('next').stdout).id, 2)
+  assert.equal(run('done', '2').status, 0)
+  assert.equal(JSON.parse(run('next').stdout).id, 3)
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
