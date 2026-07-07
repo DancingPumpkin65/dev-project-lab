@@ -95,6 +95,7 @@ try {
   const valid = {
     add: Boolean(value),
     find: Boolean(value),
+    'find-open': Boolean(value),
     show: validId && args.length === 1,
     list: args.length === 0 || Number.isInteger(listFilter),
     done: validId && args.length === 1,
@@ -121,7 +122,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | find TEXT | find-open TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -163,11 +164,13 @@ try {
       console.log(JSON.stringify(formatTask(task)))
       break
     }
-    case 'find': {
+    case 'find':
+    case 'find-open': {
       const term = value.normalize('NFC').toLowerCase()
       const rows = database.prepare(`
-        SELECT id, title, done, date AS due FROM tasks LEFT JOIN task_due ON id = task_id ORDER BY id
-      `).iterate()
+        SELECT id, title, done, date AS due FROM tasks LEFT JOIN task_due ON id = task_id
+        WHERE (? = 0 OR done = 0) ORDER BY id
+      `).iterate(command === 'find-open' ? 1 : 0)
       printTasks((function* () {
         for (const task of rows) {
           if (task.title.normalize('NFC').toLowerCase().includes(term)) yield task

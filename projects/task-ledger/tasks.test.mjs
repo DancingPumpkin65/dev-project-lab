@@ -50,6 +50,16 @@ test('lists upcoming pending tasks in due-date order', t => {
   assert.deepEqual(result.stdout.trim().split('\n').map(line => JSON.parse(line).id), [3, 1])
 })
 
+test('agenda-focus search matches pending titles only', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'Fix parser').status, 0)
+  assert.equal(run('add', 'Fix display').status, 0)
+  assert.equal(run('done', '1').status, 0)
+  const result = run('find-open', 'FIX')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).id, 2)
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
