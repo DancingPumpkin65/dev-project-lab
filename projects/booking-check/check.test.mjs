@@ -236,6 +236,15 @@ test('can suggest a new slot that overlaps the old time of the booking being mov
   assert.match(run('missing').stderr, /Unknown booking ID/)
 })
 
+test('skips a gap when grid alignment leaves too little time', () => {
+  const rows = [booking('one', '09:30', '10:05')]
+  const from = '2026-06-19T09:02Z'
+  const until = '2026-06-19T11:00Z'
+  assert.deepEqual(findFirstSlot(rows, from, until, 20, { stepMinutes: 15 }),
+    { start: '2026-06-19T10:15Z', end: '2026-06-19T10:35Z' })
+  assert.throws(() => findFirstSlot(rows, from, until, 20, { stepMinutes: 7 }), /divides 1440/)
+})
+
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
   const row = booking('first', '09:00', '10:00')
   assert.throws(() => findConflicts([row, row]), /Booking 2: Duplicate/)
