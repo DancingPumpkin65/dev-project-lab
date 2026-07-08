@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, measureUtilization, measureResourceUtilization, normalizeSchedule } from './check.mjs'
+import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, findSlots, measureUtilization, measureResourceUtilization, normalizeSchedule } from './check.mjs'
 
 function booking(id, start, end) {
   return { id, start: `2026-06-19T${start}Z`, end: `2026-06-19T${end}Z` }
@@ -243,6 +243,19 @@ test('skips a gap when grid alignment leaves too little time', () => {
   assert.deepEqual(findFirstSlot(rows, from, until, 20, { stepMinutes: 15 }),
     { start: '2026-06-19T10:15Z', end: '2026-06-19T10:35Z' })
   assert.throws(() => findFirstSlot(rows, from, until, 20, { stepMinutes: 7 }), /divides 1440/)
+})
+
+test('returns bounded aligned alternatives across successive open intervals', () => {
+  const rows = [booking('middle', '09:45', '10:05')]
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  assert.deepEqual(findSlots(rows, from, until, 30, { stepMinutes: 15, limit: 3 }), [
+    { start: '2026-06-19T09:00Z', end: '2026-06-19T09:30Z' },
+    { start: '2026-06-19T09:15Z', end: '2026-06-19T09:45Z' },
+    { start: '2026-06-19T10:15Z', end: '2026-06-19T10:45Z' }
+  ])
+  assert.deepEqual(findSlots(rows, from, until, 60, { limit: 3 }), [])
+  assert.throws(() => findSlots(rows, from, until, 30, { limit: 1001 }), /1 to 1000/)
 })
 
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
