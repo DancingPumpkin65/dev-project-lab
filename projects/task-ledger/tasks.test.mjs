@@ -71,6 +71,14 @@ test('agenda-focus next chooses the earliest pending date and breaks ties by ID'
   assert.equal(JSON.parse(run('next').stdout).id, 3)
 })
 
+test('task creation accepts a due date and rejects an invalid date without inserting', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due', '2026-02-30', 'Invalid').status, 1)
+  assert.equal(run('add-due', '2026-07-08', 'Review', 'notes').stdout.trim(), '1')
+  assert.deepEqual(JSON.parse(run('show', '1').stdout),
+    { id: 1, title: 'Review notes', done: false, due: '2026-07-08' })
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
