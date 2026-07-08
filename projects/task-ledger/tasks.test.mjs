@@ -79,6 +79,13 @@ test('task creation accepts a due date and rejects an invalid date without inser
     { id: 1, title: 'Review notes', done: false, due: '2026-07-08' })
 })
 
+test('task creation accepts multiple titles and rejects a blank title as a batch', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-many', 'One', '  ').status, 1)
+  assert.deepEqual(JSON.parse(run('add-many', 'First item', ' Second item ').stdout), [1, 2])
+  assert.equal(JSON.parse(run('show', '2').stdout).title, 'Second item')
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')

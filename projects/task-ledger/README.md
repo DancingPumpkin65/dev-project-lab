@@ -9,7 +9,7 @@ node projects/task-ledger/tasks.mjs tasks.sqlite done 1
 node --test projects/task-ledger/tasks.test.mjs
 ```
 
-Use `add-due YYYY-MM-DD TEXT` to create a scheduled task in one transaction.
+Use `add-many TITLE...` to insert one task per argument in a single transaction. Quote titles containing spaces. The command prints their IDs as a JSON array. Use `add-due YYYY-MM-DD TEXT` to create a scheduled task in one transaction.
 
 On a fresh database, the first command prints ID `1`. The list prints one JSON object per task in ID order. Use `show ID` to retrieve one task, including its due date if scheduled. Use `find TEXT` to search pending and completed task titles for a case-insensitive, literal fragment. Use `find-open TEXT` to search pending tasks only. Use `list open` for pending tasks or `list done` for completed tasks. Use `reopen 1` to make a completed task pending again. Both `done` and `reopen` print the affected ID and are safe to repeat. Use `done-many ID...` or `reopen-many ID...` to change several tasks together. A missing or invalid ID prevents all changes. The commands return a JSON array of unique affected IDs. Use `rename 1 "Review the draft"` to change a title while retaining its completion status. Run `stats` to report the `total`, `open`, and `done` counts as one JSON object. Invalid commands and missing IDs exit with status 1. Keep the database file to retain your tasks.
 
