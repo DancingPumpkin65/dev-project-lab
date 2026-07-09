@@ -94,6 +94,7 @@ try {
   const listFilter = args.length === 1 ? { open: 0, done: 1 }[value] : undefined
   const valid = {
     add: Boolean(value),
+    'add-due-many': args.length > 1 && isDate(args[0]) && args.slice(1).every(title => Boolean(title.trim())),
     'add-many': args.length > 0 && args.every(title => Boolean(title.trim())),
     'add-due': isDate(args[0]) && Boolean(newTitle),
     find: Boolean(value),
@@ -125,7 +126,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | find TEXT | find-open TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | show ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -150,12 +151,20 @@ try {
       console.log(result.lastInsertRowid)
       break
     }
-    case 'add-many': {
+    case 'add-many':
+    case 'add-due-many': {
       const insert = database.prepare('INSERT INTO tasks (title) VALUES (?)')
+      const scheduled = command === 'add-due-many'
+      const titles = scheduled ? args.slice(1) : args
+      const addDue = scheduled ? database.prepare('INSERT INTO task_due (task_id, date) VALUES (?, ?)') : null
       database.exec('BEGIN')
       let ids
       try {
-        ids = args.map(title => insert.run(title.trim()).lastInsertRowid)
+        ids = titles.map(title => {
+          const { lastInsertRowid } = insert.run(title.trim())
+          if (addDue) addDue.run(lastInsertRowid, args[0])
+          return lastInsertRowid
+        })
         database.exec('COMMIT')
       } catch (error) {
         database.exec('ROLLBACK')

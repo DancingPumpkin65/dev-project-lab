@@ -86,6 +86,14 @@ test('task creation accepts multiple titles and rejects a blank title as a batch
   assert.equal(JSON.parse(run('show', '2').stdout).title, 'Second item')
 })
 
+test('task creation assigns the requested due date to every title in a batch', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due-many', '2026-07-09', 'Good', ' ').status, 1)
+  assert.deepEqual(JSON.parse(run('add-due-many', '2026-07-09', 'Draft', 'Review').stdout), [1, 2])
+  assert.deepEqual(run('due-on', '2026-07-09').stdout.trim().split('\n').map(line => JSON.parse(line).title),
+    ['Draft', 'Review'])
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
