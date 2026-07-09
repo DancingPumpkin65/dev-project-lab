@@ -258,6 +258,17 @@ test('returns bounded aligned alternatives across successive open intervals', ()
   assert.throws(() => findSlots(rows, from, until, 30, { limit: 1001 }), /1 to 1000/)
 })
 
+test('suggests non-overlapping slots with turnaround time inside each gap', () => {
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T10:20Z'
+  assert.deepEqual(findSlots([], from, until, 25, {
+    stepMinutes: 15, limit: 3, bufferMinutes: 10, nonOverlapping: true
+  }), [
+    { start: from, end: '2026-06-19T09:25Z' },
+    { start: '2026-06-19T09:45Z', end: '2026-06-19T10:10Z' }
+  ])
+})
+
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
   const row = booking('first', '09:00', '10:00')
   assert.throws(() => findConflicts([row, row]), /Booking 2: Duplicate/)
