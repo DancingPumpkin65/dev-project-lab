@@ -94,6 +94,15 @@ test('task creation assigns the requested due date to every title in a batch', t
     ['Draft', 'Review'])
 })
 
+test('task creation duplicates a title without copying completion or due date', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due', '2026-07-09', 'Review').status, 0)
+  assert.equal(run('done', '1').status, 0)
+  assert.equal(run('duplicate', '99').status, 1)
+  assert.equal(run('duplicate', '1').stdout.trim(), '2')
+  assert.deepEqual(JSON.parse(run('show', '2').stdout), { id: 2, title: 'Review', done: false })
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
