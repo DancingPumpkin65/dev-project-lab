@@ -33,4 +33,6 @@ Use `--busy` with a window to list the merged intervals blocked by bookings. Res
 
 Use `--normalize` to export a validated JSON booking array, sorted by start time with timestamps converted to UTC. The output can be used as input for another Booking Check command. Add `--resource NAME` to export only that resource.
 
+Use `--compare-resources` with `--slot-minutes` to return the earliest valid slot for each named resource in the input. A resource with no suitable slot returns `null`. Grid and turnaround options apply.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.

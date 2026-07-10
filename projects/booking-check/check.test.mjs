@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, findSlots, measureUtilization, measureResourceUtilization, normalizeSchedule } from './check.mjs'
+import { findConflicts, findOpenTimes, findBusyTimes, findFirstSlot, findSlots, compareResourceSlots, measureUtilization, measureResourceUtilization, normalizeSchedule } from './check.mjs'
 
 function booking(id, start, end) {
   return { id, start: `2026-06-19T${start}Z`, end: `2026-06-19T${end}Z` }
@@ -266,6 +266,20 @@ test('suggests non-overlapping slots with turnaround time inside each gap', () =
   }), [
     { start: from, end: '2026-06-19T09:25Z' },
     { start: '2026-06-19T09:45Z', end: '2026-06-19T10:10Z' }
+  ])
+})
+
+test('compares named resources and keeps a null slot for a fully booked resource', () => {
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  const rows = [
+    { ...booking('studio', '09:00', '11:00'), resource: 'Studio' },
+    { ...booking('desk', '09:00', '09:50'), resource: 'Desk' },
+    booking('unnamed', '09:00', '11:00')
+  ]
+  assert.deepEqual(compareResourceSlots(rows, from, until, 45, { stepMinutes: 15 }), [
+    { resource: 'Desk', slot: { start: '2026-06-19T10:00Z', end: '2026-06-19T10:45Z' } },
+    { resource: 'Studio', slot: null }
   ])
 })
 
