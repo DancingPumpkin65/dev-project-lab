@@ -103,6 +103,7 @@ try {
     show: validId && args.length === 1,
     duplicate: validId && args.length === 1,
     list: args.length === 0 || Number.isInteger(listFilter),
+    'list-json': args.length === 0 || Number.isInteger(listFilter),
     done: validId && args.length === 1,
     reopen: validId && args.length === 1,
     'done-many': validIds,
@@ -128,7 +129,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -188,13 +189,15 @@ try {
       }
       break
     }
-    case 'list': {
+    case 'list':
+    case 'list-json': {
       const tasks = database.prepare(
         `SELECT id, title, done, date AS due FROM tasks LEFT JOIN task_due ON id = task_id
          WHERE (? IS NULL OR done = ?) ORDER BY id`
       )
       const filter = listFilter ?? null
-      printTasks(tasks.iterate(filter, filter))
+      if (command === 'list-json') console.log(JSON.stringify(tasks.all(filter, filter).map(formatTask)))
+      else printTasks(tasks.iterate(filter, filter))
       break
     }
     case 'duplicate': {

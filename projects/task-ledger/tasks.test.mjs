@@ -112,6 +112,16 @@ test('task view searches completed titles separately from pending titles', t => 
   assert.equal(run('find-done', 'notes').stdout, '')
 })
 
+test('task view exports a filtered JSON array and a valid empty array', t => {
+  const { run } = fixture(t)
+  assert.deepEqual(JSON.parse(run('list-json').stdout), [])
+  assert.equal(run('add-due', '2026-07-10', 'Scheduled').status, 0)
+  assert.equal(run('add', 'Pending').status, 0)
+  assert.equal(run('done', '1').status, 0)
+  assert.deepEqual(JSON.parse(run('list-json', 'done').stdout),
+    [{ id: 1, title: 'Scheduled', done: true, due: '2026-07-10' }])
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
