@@ -99,6 +99,7 @@ try {
     'add-due': isDate(args[0]) && Boolean(newTitle),
     find: Boolean(value),
     'find-open': Boolean(value),
+    'find-done': Boolean(value),
     show: validId && args.length === 1,
     duplicate: validId && args.length === 1,
     list: args.length === 0 || Number.isInteger(listFilter),
@@ -127,7 +128,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | show ID | duplicate ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -211,12 +212,14 @@ try {
       break
     }
     case 'find':
-    case 'find-open': {
+    case 'find-open':
+    case 'find-done': {
+      const status = command === 'find' ? null : Number(command === 'find-done')
       const term = value.normalize('NFC').toLowerCase()
       const rows = database.prepare(`
         SELECT id, title, done, date AS due FROM tasks LEFT JOIN task_due ON id = task_id
-        WHERE (? = 0 OR done = 0) ORDER BY id
-      `).iterate(command === 'find-open' ? 1 : 0)
+        WHERE (? IS NULL OR done = ?) ORDER BY id
+      `).iterate(status, status)
       printTasks((function* () {
         for (const task of rows) {
           if (task.title.normalize('NFC').toLowerCase().includes(term)) yield task

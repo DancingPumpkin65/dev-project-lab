@@ -103,6 +103,15 @@ test('task creation duplicates a title without copying completion or due date', 
   assert.deepEqual(JSON.parse(run('show', '2').stdout), { id: 2, title: 'Review', done: false })
 })
 
+test('task view searches completed titles separately from pending titles', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add', 'Read notes').status, 0)
+  assert.equal(run('add', 'Read draft').status, 0)
+  assert.equal(run('done', '2').status, 0)
+  assert.equal(JSON.parse(run('find-done', 'READ').stdout).id, 2)
+  assert.equal(run('find-done', 'notes').stdout, '')
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
