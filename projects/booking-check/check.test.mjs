@@ -283,6 +283,16 @@ test('compares named resources and keeps a null slot for a fully booked resource
   ])
 })
 
+test('finds the latest aligned alternatives across separate gaps', () => {
+  const rows = [booking('middle', '09:45', '10:35')]
+  const from = '2026-06-19T09:00Z'
+  const until = '2026-06-19T11:00Z'
+  assert.deepEqual(findSlots(rows, from, until, 20, { stepMinutes: 15, limit: 2, latest: true }), [
+    { start: '2026-06-19T09:15Z', end: '2026-06-19T09:35Z' },
+    { start: from, end: '2026-06-19T09:20Z' }
+  ])
+})
+
 test('rejects duplicate IDs, impossible dates and zero-length bookings', () => {
   const row = booking('first', '09:00', '10:00')
   assert.throws(() => findConflicts([row, row]), /Booking 2: Duplicate/)

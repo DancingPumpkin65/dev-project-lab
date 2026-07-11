@@ -144,7 +144,7 @@ export function compareResourceSlots(rows, from, until, minutes, { bufferMinutes
   }))
 }
 
-export function findSlots(rows, from, until, minutes, { resource, bufferMinutes, ignoreBookingId, stepMinutes = 1, limit = 1, nonOverlapping = false } = {}) {
+export function findSlots(rows, from, until, minutes, { resource, bufferMinutes, ignoreBookingId, stepMinutes = 1, limit = 1, nonOverlapping = false, latest = false } = {}) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
     throw new Error('Slot limit must be an integer from 1 to 1000')
   }
@@ -157,12 +157,15 @@ export function findSlots(rows, from, until, minutes, { resource, bufferMinutes,
   const duration = minutes * 60000
   const reserved = nonOverlapping ? duration + (bufferMinutes ?? 0) * 60000 : duration
   const increment = nonOverlapping ? Math.ceil(reserved / step) * step : step
+  if (latest) gaps.reverse()
   for (const gap of gaps) {
     const first = Math.ceil(parseTime(gap.start) / step) * step
-    const last = parseTime(gap.end) - reserved
-    for (let start = first; start <= last; start += increment) {
+    const last = Math.floor((parseTime(gap.end) - reserved) / step) * step
+    let start = latest ? last : first
+    while (start >= first && start <= last) {
       slots.push({ start: formatTime(start), end: formatTime(start + duration) })
       if (slots.length === limit) return slots
+      start += latest ? -increment : increment
     }
   }
   return slots
@@ -234,6 +237,7 @@ Window mode
   --limit-slots N            Return up to N alternative starts (1 to 1000)
   --non-overlapping          Return slots that can all be booked together
   --compare-resources        Return the earliest slot for each named resource
+  --latest                   Search from the end of the window
   --buffer-minutes N         Block turnaround time after bookings
   --busy                     Show merged occupied intervals
   --utilization              Report open and occupied minutes
@@ -248,7 +252,7 @@ All modes
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({
-      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' }, booking: { type: 'string' }, candidate: { type: 'string' }, reschedule: { type: 'boolean' }, normalize: { type: 'boolean' }, 'ignore-booking': { type: 'string' }, 'step-minutes': { type: 'string' }, 'limit-slots': { type: 'string' }, 'non-overlapping': { type: 'boolean' }, 'compare-resources': { type: 'boolean' } },
+      options: { help: { type: 'boolean', short: 'h' }, from: { type: 'string' }, until: { type: 'string' }, resource: { type: 'string' }, 'min-minutes': { type: 'string' }, 'slot-minutes': { type: 'string' }, 'buffer-minutes': { type: 'string' }, details: { type: 'boolean' }, busy: { type: 'boolean' }, utilization: { type: 'boolean' }, 'by-resource': { type: 'boolean' }, jsonl: { type: 'boolean' }, 'fail-on-conflict': { type: 'boolean' }, booking: { type: 'string' }, candidate: { type: 'string' }, reschedule: { type: 'boolean' }, normalize: { type: 'boolean' }, 'ignore-booking': { type: 'string' }, 'step-minutes': { type: 'string' }, 'limit-slots': { type: 'string' }, 'non-overlapping': { type: 'boolean' }, 'compare-resources': { type: 'boolean' }, latest: { type: 'boolean' } },
       allowPositionals: true
     })
     if (values.help) console.log(help)
@@ -297,6 +301,7 @@ async function runReport(values, positionals) {
   if (compareResources && (slot === undefined || limit !== undefined || ignoreBookingId !== undefined || values.resource !== undefined)) {
     throw new Error('--compare-resources requires --slot-minutes without --limit-slots, --ignore-booking or --resource')
   }
+  if (values.latest && (slot === undefined || compareResources)) throw new Error('--latest requires --slot-minutes without --compare-resources')
   const duration = slot ?? values['min-minutes']
   if (values.busy && (values.utilization || duration !== undefined)) {
     throw new Error('--busy cannot be combined with utilization or duration filters')
@@ -331,8 +336,8 @@ async function runReport(values, positionals) {
     : values.utilization ? (values['by-resource'] ? { resources: measureResourceUtilization(rows, values.from, values.until, filters) }
       : measureUtilization(rows, values.from, values.until, filters))
       : compareResources ? { resources: compareResourceSlots(rows, values.from, values.until, Number(slot), slotOptions) }
-      : slot !== undefined ? (limit === undefined ? { slot: findFirstSlot(rows, values.from, values.until, Number(slot), slotOptions) }
-        : { slots: findSlots(rows, values.from, values.until, Number(slot), { ...slotOptions, limit: Number(limit), nonOverlapping: values['non-overlapping'] }) })
+      : slot !== undefined ? (limit === undefined ? { slot: findSlots(rows, values.from, values.until, Number(slot), { ...slotOptions, latest: values.latest })[0] ?? null }
+        : { slots: findSlots(rows, values.from, values.until, Number(slot), { ...slotOptions, limit: Number(limit), nonOverlapping: values['non-overlapping'], latest: values.latest }) })
       : { open: findOpenTimes(rows, values.from, values.until, { ...filters, minMinutes: duration === undefined ? 1 : Number(duration) }) }
   console.log(JSON.stringify(report, null, 2))
   if (values['fail-on-conflict'] && report.conflicts.length) process.exitCode = 2

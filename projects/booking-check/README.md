@@ -35,4 +35,6 @@ Use `--normalize` to export a validated JSON booking array, sorted by start time
 
 Use `--compare-resources` with `--slot-minutes` to return the earliest valid slot for each named resource in the input. A resource with no suitable slot returns `null`. Grid and turnaround options apply.
 
+Add `--latest` to a slot search to start at the end of the window. With `--limit-slots`, results are listed latest first.
+
 The interval model takes inspiration from [PostgreSQL range types](https://www.postgresql.org/docs/current/rangetypes.html). The CLI and implementation are original.
