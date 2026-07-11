@@ -122,6 +122,16 @@ test('task view exports a filtered JSON array and a valid empty array', t => {
     [{ id: 1, title: 'Scheduled', done: true, due: '2026-07-10' }])
 })
 
+test('task view lists scheduled work by due date and filters completed items', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due', '2026-07-12', 'Later').status, 0)
+  assert.equal(run('add-due', '2026-07-11', 'Earlier').status, 0)
+  assert.equal(run('add', 'No date').status, 0)
+  assert.equal(run('done', '2').status, 0)
+  assert.deepEqual(run('scheduled').stdout.trim().split('\n').map(line => JSON.parse(line).id), [2, 1])
+  assert.equal(JSON.parse(run('scheduled', 'done').stdout).id, 2)
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')

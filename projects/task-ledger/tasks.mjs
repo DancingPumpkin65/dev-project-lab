@@ -110,6 +110,7 @@ try {
     'reopen-many': validIds,
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
+    scheduled: args.length === 0 || Number.isInteger(listFilter),
     unscheduled: args.length === 0,
     'due-stats': args.length === 1 && isDate(args[0]),
     export: args.length === 0,
@@ -129,7 +130,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -261,6 +262,15 @@ try {
     case 'restore': {
       restore(database, snapshot)
       console.log(snapshot.length)
+      break
+    }
+    case 'scheduled': {
+      const filter = listFilter ?? null
+      const tasks = database.prepare(`
+        SELECT id, title, done, date AS due FROM task_due JOIN tasks ON id = task_id
+        WHERE (? IS NULL OR done = ?) ORDER BY date, id
+      `)
+      printTasks(tasks.iterate(filter, filter))
       break
     }
     case 'unscheduled': {
