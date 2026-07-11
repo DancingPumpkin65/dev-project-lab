@@ -132,6 +132,16 @@ test('task view lists scheduled work by due date and filters completed items', t
   assert.equal(JSON.parse(run('scheduled', 'done').stdout).id, 2)
 })
 
+test('task view can include completed undated tasks while preserving the pending default', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-many', 'Open', 'Done').status, 0)
+  assert.equal(run('add-due', '2026-07-11', 'Scheduled').status, 0)
+  assert.equal(run('done', '2').status, 0)
+  assert.equal(JSON.parse(run('unscheduled').stdout).id, 1)
+  assert.equal(JSON.parse(run('unscheduled', 'done').stdout).id, 2)
+  assert.deepEqual(run('unscheduled', 'all').stdout.trim().split('\n').map(line => JSON.parse(line).id), [1, 2])
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')

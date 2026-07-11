@@ -111,7 +111,7 @@ try {
     rename: validId && Boolean(newTitle),
     stats: args.length === 0,
     scheduled: args.length === 0 || Number.isInteger(listFilter),
-    unscheduled: args.length === 0,
+    unscheduled: args.length === 0 || (args.length === 1 && (Number.isInteger(listFilter) || value === 'all')),
     'due-stats': args.length === 1 && isDate(args[0]),
     export: args.length === 0,
     check: args.length === 0,
@@ -130,7 +130,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled [open|done|all] | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -276,9 +276,10 @@ try {
     case 'unscheduled': {
       const tasks = database.prepare(`
         SELECT id, title, done FROM tasks LEFT JOIN task_due ON id = task_id
-        WHERE done = 0 AND task_id IS NULL ORDER BY id
+        WHERE task_id IS NULL AND (? IS NULL OR done = ?) ORDER BY id
       `)
-      printTasks(tasks.iterate())
+      const filter = value === 'all' ? null : listFilter ?? 0
+      printTasks(tasks.iterate(filter, filter))
       break
     }
     case 'next': {
