@@ -11,6 +11,13 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('converts signed temperature differences without absolute offsets', () => {
+  assert.equal(convert(18, 'delta_F', 'delta_C'), 10)
+  assert.equal(convert(-10, 'delta_C', 'delta_K'), -10)
+  assert.ok(Math.abs(convert(10, 'delta_K', 'delta_F') - 18) < 1e-12)
+  assert.throws(() => convert(18, 'delta_F', 'C'), /same kind/)
+})
+
 test('converts temperature offsets and enforces absolute zero', () => {
   assert.ok(Math.abs(convert(32, 'F', 'C')) < 1e-10)
   assert.ok(Math.abs(convert(100, 'C', 'F') - 212) < 1e-10)
