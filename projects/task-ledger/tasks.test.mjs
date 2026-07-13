@@ -142,6 +142,15 @@ test('task view can include completed undated tasks while preserving the pending
   assert.deepEqual(run('unscheduled', 'all').stdout.trim().split('\n').map(line => JSON.parse(line).id), [1, 2])
 })
 
+test('rescheduling moves pending tasks on exactly the requested date', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due-many', '2026-07-13', 'One', 'Two', 'Done').status, 0)
+  assert.equal(run('done', '3').status, 0)
+  assert.deepEqual(JSON.parse(run('move-date', '2026-07-13', '2026-07-15').stdout), [1, 2])
+  assert.equal(JSON.parse(run('show', '3').stdout).due, '2026-07-13')
+  assert.equal(JSON.parse(run('show', '2').stdout).due, '2026-07-15')
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')

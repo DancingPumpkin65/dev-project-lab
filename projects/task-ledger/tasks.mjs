@@ -127,10 +127,11 @@ try {
     'agenda-between': args.length === 2 && args.every(isDate) && args[0] <= args[1],
     unschedule: validId && args.length === 1,
     'unschedule-many': validIds,
+    'move-date': args.length === 2 && args.every(isDate),
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled [open|done|all] | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled [open|done|all] | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | move-date OLD NEW | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -340,6 +341,16 @@ try {
         throw error
       }
       console.log(single ? id : JSON.stringify(ids))
+      break
+    }
+    case 'move-date': {
+      const [oldDate, newDate] = args
+      const rows = database.prepare(`
+        UPDATE task_due SET date = ?
+        WHERE date = ? AND task_id IN (SELECT id FROM tasks WHERE done = 0)
+        RETURNING task_id
+      `).all(newDate, oldDate)
+      console.log(JSON.stringify(rows.map(row => row.task_id).sort((a, b) => a - b)))
       break
     }
     case 'defer': {
