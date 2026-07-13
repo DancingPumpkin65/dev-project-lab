@@ -151,6 +151,16 @@ test('rescheduling moves pending tasks on exactly the requested date', t => {
   assert.equal(JSON.parse(run('show', '2').stdout).due, '2026-07-15')
 })
 
+test('rescheduling defers a batch once per ID and rolls back on a missing deadline', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due-many', '2026-07-13', 'One', 'Two').status, 0)
+  const failed = run('defer-many', '2', '1', '99')
+  assert.equal(failed.status, 1)
+  assert.equal(JSON.parse(run('show', '1').stdout).due, '2026-07-13')
+  assert.deepEqual(JSON.parse(run('defer-many', '2', '2', '1', '2').stdout),
+    [{ id: 2, due: '2026-07-15' }, { id: 1, due: '2026-07-15' }])
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')

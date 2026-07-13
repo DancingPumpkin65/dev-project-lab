@@ -128,10 +128,11 @@ try {
     unschedule: validId && args.length === 1,
     'unschedule-many': validIds,
     'move-date': args.length === 2 && args.every(isDate),
+    'defer-many': /^[1-9][0-9]*$/.test(args[0] ?? '') && id <= 3660 && args.length > 1 && args.slice(1).every(isId),
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled [open|done|all] | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | move-date OLD NEW | defer ID DAYS | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled [open|done|all] | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | move-date OLD NEW | defer ID DAYS | defer-many DAYS ID... | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -353,14 +354,34 @@ try {
       console.log(JSON.stringify(rows.map(row => row.task_id).sort((a, b) => a - b)))
       break
     }
-    case 'defer': {
-      const result = database.prepare(`
+    case 'defer':
+    case 'defer-many': {
+      const update = database.prepare(`
         UPDATE task_due SET date = date(date, :modifier)
         WHERE task_id = :id AND date(date, :modifier) IS NOT NULL
         RETURNING date
-      `).get({ modifier: `+${days} days`, id })
-      if (!result) throw new Error('Task has no due date or the new date is out of range')
-      console.log(result.date)
+      `)
+      if (command === 'defer') {
+        const result = update.get({ modifier: `+${days} days`, id })
+        if (!result) throw new Error('Task has no due date or the new date is out of range')
+        console.log(result.date)
+        break
+      }
+      const ids = [...new Set(args.slice(1).map(Number))]
+      database.exec('BEGIN IMMEDIATE')
+      let results
+      try {
+        results = ids.map(taskId => {
+          const result = update.get({ modifier: `+${id} days`, id: taskId })
+          if (!result) throw new Error(`Task ${taskId} has no due date or the new date is out of range`)
+          return { id: taskId, due: result.date }
+        })
+        database.exec('COMMIT')
+      } catch (error) {
+        database.exec('ROLLBACK')
+        throw error
+      }
+      console.log(JSON.stringify(results))
       break
     }
     case 'unschedule':
