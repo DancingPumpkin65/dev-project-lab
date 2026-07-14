@@ -170,6 +170,17 @@ test('agenda report exports an inclusive pending range as one JSON array', t => 
   assert.deepEqual(JSON.parse(run('agenda-json', '2026-07-16', '2026-07-16').stdout), [])
 })
 
+test('agenda report counts pending and completed tasks separately on each due date', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due-many', '2026-07-14', 'Pending', 'Finished').status, 0)
+  assert.equal(run('add-due', '2026-07-16', 'Later').status, 0)
+  assert.equal(run('done', '2').status, 0)
+  assert.deepEqual(JSON.parse(run('due-calendar', '2026-07-14', '2026-07-16').stdout), [
+    { due: '2026-07-14', open: 1, done: 1 },
+    { due: '2026-07-16', open: 1, done: 0 }
+  ])
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
