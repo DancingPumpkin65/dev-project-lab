@@ -124,6 +124,7 @@ try {
     upcoming: args.length === 1 && isDate(args[0]),
     overdue: args.length === 1 && isDate(args[0]),
     agenda: args.length === 1 && isDate(args[0]),
+    'agenda-json': args.length === 2 && args.every(isDate) && args[0] <= args[1],
     'agenda-between': args.length === 2 && args.every(isDate) && args[0] <= args[1],
     unschedule: validId && args.length === 1,
     'unschedule-many': validIds,
@@ -132,7 +133,7 @@ try {
     defer: validId && args.length === 2 && validDays
   }
   if (!file || !Object.hasOwn(valid, command) || !valid[command]) {
-    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled [open|done|all] | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | unschedule ID | unschedule-many ID... | move-date OLD NEW | defer ID DAYS | defer-many DAYS ID... | export | restore SNAPSHOT.json | check | backup FILE)')
+    throw new Error('Usage: node tasks.mjs DATABASE (add TEXT | add-due DATE TEXT | add-many TITLE... | add-due-many DATE TITLE... | find TEXT | find-open TEXT | find-done TEXT | show ID | duplicate ID | list [open|done] | list-json [open|done] | done ID | reopen ID | done-many ID... | reopen-many ID... | rename ID TEXT | stats | due-stats DATE | scheduled [open|done] | unscheduled [open|done|all] | schedule ID DATE | schedule-many DATE ID... | due-on DATE | overdue DATE | upcoming DATE | next | agenda DATE | agenda-between START END | agenda-json START END | unschedule ID | unschedule-many ID... | move-date OLD NEW | defer ID DAYS | defer-many DAYS ID... | export | restore SNAPSHOT.json | check | backup FILE)')
   }
 
   const snapshot = command === 'restore' ? readSnapshot(args[0]) : undefined
@@ -310,13 +311,15 @@ try {
     }
     case 'agenda':
     case 'agenda-between':
+    case 'agenda-json':
     case 'due-on': {
       const [start, end] = command === 'agenda' ? [null, args[0]] : command === 'due-on' ? [args[0], args[0]] : args
       const tasks = database.prepare(`
         SELECT id, title, done, date AS due FROM task_due JOIN tasks ON id = task_id
         WHERE done = 0 AND date <= ? AND (? IS NULL OR date >= ?) ORDER BY date, id
       `)
-      printTasks(tasks.iterate(end, start, start))
+      if (command === 'agenda-json') console.log(JSON.stringify(tasks.all(end, start, start).map(formatTask)))
+      else printTasks(tasks.iterate(end, start, start))
       break
     }
     case 'schedule':

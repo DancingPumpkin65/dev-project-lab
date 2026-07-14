@@ -161,6 +161,15 @@ test('rescheduling defers a batch once per ID and rolls back on a missing deadli
     [{ id: 2, due: '2026-07-15' }, { id: 1, due: '2026-07-15' }])
 })
 
+test('agenda report exports an inclusive pending range as one JSON array', t => {
+  const { run } = fixture(t)
+  assert.equal(run('add-due', '2026-07-14', 'End').status, 0)
+  assert.equal(run('add-due', '2026-07-13', 'Start').status, 0)
+  assert.equal(run('add-due', '2026-07-15', 'Outside').status, 0)
+  assert.deepEqual(JSON.parse(run('agenda-json', '2026-07-13', '2026-07-14').stdout).map(task => task.id), [2, 1])
+  assert.deepEqual(JSON.parse(run('agenda-json', '2026-07-16', '2026-07-16').stdout), [])
+})
+
 test('persists tasks across runs and completes them idempotently', t => {
   const { run } = fixture(t)
   assert.equal(run('list').stdout, '')
