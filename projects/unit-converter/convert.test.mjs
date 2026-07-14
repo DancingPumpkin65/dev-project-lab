@@ -11,6 +11,13 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('converts link rates between decimal bits and binary bytes per second', () => {
+  assert.equal(convert(80, 'Mbit/s', 'MB/s'), 10)
+  assert.equal(convert(1, 'MiB/s', 'bit/s'), 8388608)
+  assert.ok(Math.abs(convert(1, 'Gbit/s', 'MiB/s') - 119.20928955078125) < 1e-12)
+  assert.throws(() => convert(80, 'Mbit/s', 'MB'), /same kind/)
+})
+
 test('converts signed temperature differences without absolute offsets', () => {
   assert.equal(convert(18, 'delta_F', 'delta_C'), 10)
   assert.equal(convert(-10, 'delta_C', 'delta_K'), -10)

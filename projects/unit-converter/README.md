@@ -38,4 +38,6 @@ Use `--list-json` for a JSON object keyed by measurement family, with the accept
 
 Append `--details` to a single or batch conversion to emit JSON records with the original value, source unit, target unit, and result. Combine it with `--places=N` to get the result as a fixed-decimal string.
 
+Data rates support `bit/s`, `kbit/s`, `Mbit/s`, `Gbit/s`, and the byte-size symbols with `/s` appended. For example, `80 Mbit/s` converts to `10 MB/s`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

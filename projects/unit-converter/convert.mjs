@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+const dataSizes = new Map([
+  ['bit', 1 / 8], ['B', 1], ['kB', 1000], ['MB', 1000 ** 2], ['GB', 1000 ** 3],
+  ['KiB', 1024], ['MiB', 1024 ** 2], ['GiB', 1024 ** 3]
+])
+
+const dataRates = new Map([...dataSizes].map(([symbol, factor]) => [symbol + '/s', factor]))
+dataRates.set('kbit/s', dataSizes.get('kB') / 8)
+dataRates.set('Mbit/s', dataSizes.get('MB') / 8)
+dataRates.set('Gbit/s', dataSizes.get('GB') / 8)
+
 const groups = {
   length: new Map([['m', 1], ['km', 1000], ['cm', 0.01], ['mi', 1609.344], ['ft', 0.3048]]),
   mass: new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
@@ -14,10 +24,8 @@ const groups = {
   angle: new Map([['rad', 1], ['deg', Math.PI / 180], ['turn', 2 * Math.PI], ['grad', Math.PI / 200], ['arcmin', Math.PI / 10800]]),
   temperatureDifference: new Map([['delta_C', 1], ['delta_F', 5 / 9], ['delta_K', 1]]),
   frequency: new Map([['Hz', 1], ['kHz', 1000], ['MHz', 1e6], ['GHz', 1e9], ['rpm', 1 / 60]]),
-  data: new Map([
-    ['bit', 1 / 8], ['B', 1], ['kB', 1000], ['MB', 1000 ** 2], ['GB', 1000 ** 3],
-    ['KiB', 1024], ['MiB', 1024 ** 2], ['GiB', 1024 ** 3]
-  ])
+  data: dataSizes,
+  dataRate: dataRates
 }
 
 const temperatures = new Map([
