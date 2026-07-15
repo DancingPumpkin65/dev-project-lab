@@ -40,4 +40,6 @@ Append `--details` to a single or batch conversion to emit JSON records with the
 
 Data rates support `bit/s`, `kbit/s`, `Mbit/s`, `Gbit/s`, and the byte-size symbols with `/s` appended. For example, `80 Mbit/s` converts to `10 MB/s`.
 
+Density supports `kg/m3`, `g/cm3`, `kg/L`, `g/L`, and `lb/ft3`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

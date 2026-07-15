@@ -11,6 +11,14 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('converts density without confusing mass and volume units', () => {
+  assert.equal(convert(1, 'g/cm3', 'kg/m3'), 1000)
+  assert.equal(convert(75, 'g/L', 'kg/m3'), 75)
+  const density = convert(4, 'lb/ft3', 'kg/m3')
+  assert.ok(Math.abs(convert(density, 'kg/m3', 'lb/ft3') - 4) < 1e-12)
+  assert.throws(() => convert(1, 'g/L', 'g'), /same kind/)
+})
+
 test('converts link rates between decimal bits and binary bytes per second', () => {
   assert.equal(convert(80, 'Mbit/s', 'MB/s'), 10)
   assert.equal(convert(1, 'MiB/s', 'bit/s'), 8388608)
