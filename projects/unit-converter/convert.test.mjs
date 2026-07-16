@@ -11,6 +11,13 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('converts signed acceleration and keeps gravity distinct from grams', () => {
+  assert.equal(convert(1, 'g0', 'm/s2'), 9.80665)
+  assert.equal(convert(-10, 'ft/s2', 'm/s2'), -3.048)
+  assert.equal(convert(150, 'cm/s2', 'm/s2'), 1.5)
+  assert.throws(() => convert(1, 'g0', 'g'), /same kind/)
+})
+
 test('converts density without confusing mass and volume units', () => {
   assert.equal(convert(1, 'g/cm3', 'kg/m3'), 1000)
   assert.equal(convert(75, 'g/L', 'kg/m3'), 75)

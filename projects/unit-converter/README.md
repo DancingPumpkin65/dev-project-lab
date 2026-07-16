@@ -42,4 +42,6 @@ Data rates support `bit/s`, `kbit/s`, `Mbit/s`, `Gbit/s`, and the byte-size symb
 
 Density supports `kg/m3`, `g/cm3`, `kg/L`, `g/L`, and `lb/ft3`.
 
+Acceleration supports `m/s2`, `cm/s2`, `ft/s2`, and `g0` for standard gravity.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
