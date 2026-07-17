@@ -11,6 +11,12 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('converts force and keeps pounds-force separate from pounds of mass', () => {
+  assert.equal(convert(1, 'lbf', 'N'), 4.4482216152605)
+  assert.equal(convert(2, 'kgf', 'N'), 19.6133)
+  assert.throws(() => convert(1, 'lbf', 'lb'), /same kind/)
+})
+
 test('converts signed acceleration and keeps gravity distinct from grams', () => {
   assert.equal(convert(1, 'g0', 'm/s2'), 9.80665)
   assert.equal(convert(-10, 'ft/s2', 'm/s2'), -3.048)

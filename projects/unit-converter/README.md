@@ -44,4 +44,6 @@ Density supports `kg/m3`, `g/cm3`, `kg/L`, `g/L`, and `lb/ft3`.
 
 Acceleration supports `m/s2`, `cm/s2`, `ft/s2`, and `g0` for standard gravity.
 
+Force supports `N`, `kN`, `lbf`, and `kgf`.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
