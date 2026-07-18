@@ -11,6 +11,12 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('converts torque and distinguishes torque from energy', () => {
+  assert.ok(Math.abs(convert(12, 'lbf*in', 'lbf*ft') - 1) < 1e-12)
+  assert.ok(Math.abs(convert(1, 'lbf*ft', 'N*m') - 1.3558179483314004) < 1e-12)
+  assert.throws(() => convert(1, 'N*m', 'J'), /same kind/)
+})
+
 test('converts force and keeps pounds-force separate from pounds of mass', () => {
   assert.equal(convert(1, 'lbf', 'N'), 4.4482216152605)
   assert.equal(convert(2, 'kgf', 'N'), 19.6133)
