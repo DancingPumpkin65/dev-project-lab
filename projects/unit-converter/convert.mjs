@@ -21,6 +21,7 @@ const groups = {
   volume: new Map([['L', 1], ['mL', 0.001], ['m3', 1000], ['ft3', 1000 * 0.3048 ** 3], ['gal_US', 3.785411784], ['gal_imp', 4.54609]]),
   density: new Map([['kg/m3', 1], ['g/cm3', 1000], ['kg/L', 1000], ['g/L', 1], ['lb/ft3', 0.45359237 / 0.3048 ** 3]]),
   speed: new Map([['m/s', 1], ['km/h', 1000 / 3600], ['mph', 1609.344 / 3600], ['ft/s', 0.3048], ['kn', 1852 / 3600]]),
+  pace: new Map([['s/km', 1 / 1000], ['min/km', 60 / 1000], ['s/mi', 1 / 1609.344], ['min/mi', 60 / 1609.344]]),
   acceleration: new Map([['m/s2', 1], ['cm/s2', 0.01], ['ft/s2', 0.3048], ['g0', 9.80665]]),
   force: new Map([['N', 1], ['kN', 1000], ['lbf', poundForce], ['kgf', 9.80665]]),
   torque: new Map([['N*m', 1], ['kN*m', 1000], ['lbf*ft', poundForce * 0.3048], ['lbf*in', poundForce * 0.0254]]),
@@ -49,6 +50,7 @@ function convertTemperature(value, from, to) {
 export function convert(value, from, to) {
   if (!Number.isFinite(value)) throw new Error('Enter a finite number')
   const group = Object.values(groups).find(group => group.has(from) && group.has(to))
+  if (group === groups.pace && value <= 0) throw new Error('Pace must be positive')
   const temperature = temperatures.has(from) && temperatures.has(to)
   if (!group && !temperature) throw new Error('Use two supported units of the same kind')
   const result = temperature

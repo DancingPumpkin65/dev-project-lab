@@ -48,4 +48,6 @@ Force supports `N`, `kN`, `lbf`, and `kgf`.
 
 Torque supports `N*m`, `kN*m`, `lbf*ft`, and `lbf*in`. Quote symbols containing `*` in shells that expand wildcards.
 
+Running pace supports `s/km`, `min/km`, `s/mi`, and `min/mi`. Supply a positive value.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
