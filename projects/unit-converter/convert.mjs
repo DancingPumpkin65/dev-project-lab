@@ -50,12 +50,20 @@ function convertTemperature(value, from, to) {
 export function convert(value, from, to) {
   if (!Number.isFinite(value)) throw new Error('Enter a finite number')
   const group = Object.values(groups).find(group => group.has(from) && group.has(to))
+  const paceToSpeed = groups.pace.has(from) && groups.speed.has(to)
+  const speedToPace = groups.speed.has(from) && groups.pace.has(to)
   if (group === groups.pace && value <= 0) throw new Error('Pace must be positive')
+  if ((paceToSpeed || speedToPace) && value <= 0) throw new Error('Pace and speed must be positive for reciprocal conversions')
   const temperature = temperatures.has(from) && temperatures.has(to)
-  if (!group && !temperature) throw new Error('Use two supported units of the same kind')
-  const result = temperature
-    ? convertTemperature(value, temperatures.get(from), temperatures.get(to))
-    : value * (group.get(from) / group.get(to))
+  if (!group && !temperature && !paceToSpeed && !speedToPace) throw new Error('Use two supported units of the same kind')
+  let result
+  if (temperature) result = convertTemperature(value, temperatures.get(from), temperatures.get(to))
+  else if (group) result = value * (group.get(from) / group.get(to))
+  else {
+    const factor = paceToSpeed ? groups.pace.get(from) * groups.speed.get(to)
+      : groups.speed.get(from) * groups.pace.get(to)
+    result = (1 / factor) / value
+  }
   if (!Number.isFinite(result)) throw new Error('Result is outside the numeric range')
   return result
 }

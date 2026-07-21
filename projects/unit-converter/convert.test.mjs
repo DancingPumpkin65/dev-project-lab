@@ -11,6 +11,13 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('converts pace and speed reciprocally while rejecting nonpositive inputs', () => {
+  assert.ok(Math.abs(convert(5, 'min/km', 'km/h') - 12) < 1e-12)
+  assert.ok(Math.abs(convert(10, 'mph', 'min/mi') - 6) < 1e-12)
+  assert.throws(() => convert(0, 'km/h', 'min/km'), /must be positive/)
+  assert.throws(() => convert(Number.MIN_VALUE, 'min/km', 'km/h'), /outside the numeric range/)
+})
+
 test('converts running pace in seconds and minutes per distance', () => {
   assert.equal(convert(300, 's/km', 'min/km'), 5)
   assert.ok(Math.abs(convert(5, 'min/km', 'min/mi') - 8.04672) < 1e-12)
