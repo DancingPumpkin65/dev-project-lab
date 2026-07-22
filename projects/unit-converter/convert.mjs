@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+const mileInKilometres = 1.609344
+const usGallonsInLitres = 3.785411784
+const imperialGallonsInLitres = 4.54609
 const poundForce = 0.45359237 * 9.80665
 
 const dataSizes = new Map([
@@ -18,10 +21,11 @@ const groups = {
   mass: new Map([['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.028349523125]]),
   time: new Map([['s', 1], ['min', 60], ['h', 3600]]),
   area: new Map([['m2', 1], ['cm2', 0.0001], ['km2', 1e6], ['ft2', 0.3048 ** 2], ['ha', 10000], ['acre', 43560 * 0.3048 ** 2]]),
-  volume: new Map([['L', 1], ['mL', 0.001], ['m3', 1000], ['ft3', 1000 * 0.3048 ** 3], ['gal_US', 3.785411784], ['gal_imp', 4.54609]]),
+  volume: new Map([['L', 1], ['mL', 0.001], ['m3', 1000], ['ft3', 1000 * 0.3048 ** 3], ['gal_US', usGallonsInLitres], ['gal_imp', imperialGallonsInLitres]]),
   density: new Map([['kg/m3', 1], ['g/cm3', 1000], ['kg/L', 1000], ['g/L', 1], ['lb/ft3', 0.45359237 / 0.3048 ** 3]]),
   speed: new Map([['m/s', 1], ['km/h', 1000 / 3600], ['mph', 1609.344 / 3600], ['ft/s', 0.3048], ['kn', 1852 / 3600]]),
   pace: new Map([['s/km', 1 / 1000], ['min/km', 60 / 1000], ['s/mi', 1 / 1609.344], ['min/mi', 60 / 1609.344]]),
+  fuelEconomy: new Map([['km/L', 1], ['mpg_US', mileInKilometres / usGallonsInLitres], ['mpg_imp', mileInKilometres / imperialGallonsInLitres]]),
   acceleration: new Map([['m/s2', 1], ['cm/s2', 0.01], ['ft/s2', 0.3048], ['g0', 9.80665]]),
   force: new Map([['N', 1], ['kN', 1000], ['lbf', poundForce], ['kgf', 9.80665]]),
   torque: new Map([['N*m', 1], ['kN*m', 1000], ['lbf*ft', poundForce * 0.3048], ['lbf*in', poundForce * 0.0254]]),
@@ -52,6 +56,7 @@ export function convert(value, from, to) {
   const group = Object.values(groups).find(group => group.has(from) && group.has(to))
   const paceToSpeed = groups.pace.has(from) && groups.speed.has(to)
   const speedToPace = groups.speed.has(from) && groups.pace.has(to)
+  if (group === groups.fuelEconomy && value <= 0) throw new Error('Fuel economy must be positive')
   if (group === groups.pace && value <= 0) throw new Error('Pace must be positive')
   if ((paceToSpeed || speedToPace) && value <= 0) throw new Error('Pace and speed must be positive for reciprocal conversions')
   const temperature = temperatures.has(from) && temperatures.has(to)

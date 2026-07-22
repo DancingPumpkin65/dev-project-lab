@@ -50,4 +50,6 @@ Torque supports `N*m`, `kN*m`, `lbf*ft`, and `lbf*in`. Quote symbols containing 
 
 Running pace supports `s/km`, `min/km`, `s/mi`, and `min/mi`. Supply a positive value. Pace also converts to and from positive speed units. For example, `5 min/km` is `12 km/h`.
 
+Fuel economy supports `km/L`, `mpg_US`, and `mpg_imp`. The gallon variants have different volumes. Supply a positive value.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

@@ -11,6 +11,12 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('distinguishes U.S. and imperial mileage', () => {
+  assert.ok(Math.abs(convert(30, 'mpg_US', 'km/L') - 12.7543) < 0.0001)
+  assert.ok(Math.abs(convert(30, 'mpg_US', 'mpg_imp') - 36.0285) < 0.0001)
+  assert.throws(() => convert(-1, 'mpg_US', 'km/L'), /Fuel economy must be positive/)
+})
+
 test('converts pace and speed reciprocally while rejecting nonpositive inputs', () => {
   assert.ok(Math.abs(convert(5, 'min/km', 'km/h') - 12) < 1e-12)
   assert.ok(Math.abs(convert(10, 'mph', 'min/mi') - 6) < 1e-12)
