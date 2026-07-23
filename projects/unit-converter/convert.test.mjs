@@ -11,6 +11,15 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('reads a named batch file and rejects files on single conversions', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '--batch', 'km', 'm', '--file=package.json'], { encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Expected a JSON array of numbers/)
+  const single = spawnSync(process.execPath, [cli, '1', 'km', 'm', '--file=missing.json'], { encoding: 'utf8' })
+  assert.match(single.stderr, /requires a batch command/)
+})
+
 test('lists compatible symbols including reciprocal targets', () => {
   const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' })

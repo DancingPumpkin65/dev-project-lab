@@ -105,6 +105,7 @@ Discovery
 Batch input (read JSON from standard input)
   --batch FROM TO    Convert an array of numbers
   --mixed            Convert an array of { value, from, to } records
+  --file=PATH        Read batch input from a file
 
 Output (single and batch conversions)
   --places=N         Use 0 to 15 fixed decimal places
@@ -115,11 +116,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const args = process.argv.slice(2)
     let places
     let details = false
-    while (args.at(-1) === '--details' || args.at(-1)?.startsWith('--places=')) {
+    let inputFile
+    while (args.at(-1) === '--details' || args.at(-1)?.startsWith('--places=') || args.at(-1)?.startsWith('--file=')) {
       const option = args.pop()
       if (option === '--details') {
         if (details) throw new Error('Use --details only once')
         details = true
+      } else if (option.startsWith('--file=')) {
+        const path = option.slice('--file='.length)
+        if (inputFile !== undefined || !path) throw new Error('Specify one nonempty input filename')
+        inputFile = path
       } else {
         const digits = option.slice('--places='.length)
         if (places !== undefined || !/^(?:[0-9]|1[0-5])$/.test(digits)) {
@@ -129,6 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
     }
     const [value, from, to] = args
+    if (inputFile !== undefined && !['--batch', '--mixed'].includes(value)) throw new Error('--file requires a batch command')
     const format = number => {
       if (places === undefined) return number
       if (Math.abs(number) >= 1e21) throw new Error('Value is too large for fixed decimal output')
@@ -158,13 +165,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (value === '--list-json') console.log(JSON.stringify(catalog))
       else for (const [name, units] of Object.entries(catalog)) console.log(`${name}: ${units.join(' ')}`)
     } else if (args.length === 3 && value === '--batch') {
-      const values = JSON.parse(readFileSync(0, 'utf8'))
+      const values = JSON.parse(readFileSync(inputFile ?? 0, 'utf8'))
       // Validate the units even for an empty batch. Positive-only families accept one.
       convert(1, from, to)
       const results = batchValues(values, entry => resultFor(entry, from, to), 'Expected a JSON array of numbers')
       console.log(JSON.stringify(results))
     } else if (args.length === 1 && value === '--mixed') {
-      const requests = JSON.parse(readFileSync(0, 'utf8'))
+      const requests = JSON.parse(readFileSync(inputFile ?? 0, 'utf8'))
       const results = batchValues(requests, request => {
         if (!request || typeof request !== 'object' || Array.isArray(request)) {
           throw new Error('Expected an object with value, from and to')
