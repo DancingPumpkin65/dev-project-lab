@@ -26,6 +26,7 @@ const groups = {
   speed: new Map([['m/s', 1], ['km/h', 1000 / 3600], ['mph', 1609.344 / 3600], ['ft/s', 0.3048], ['kn', 1852 / 3600]]),
   pace: new Map([['s/km', 1 / 1000], ['min/km', 60 / 1000], ['s/mi', 1 / 1609.344], ['min/mi', 60 / 1609.344]]),
   fuelEconomy: new Map([['km/L', 1], ['mpg_US', mileInKilometres / usGallonsInLitres], ['mpg_imp', mileInKilometres / imperialGallonsInLitres]]),
+  fuelConsumption: new Map([['L/100km', 0.01], ['L/km', 1]]),
   acceleration: new Map([['m/s2', 1], ['cm/s2', 0.01], ['ft/s2', 0.3048], ['g0', 9.80665]]),
   force: new Map([['N', 1], ['kN', 1000], ['lbf', poundForce], ['kgf', 9.80665]]),
   torque: new Map([['N*m', 1], ['kN*m', 1000], ['lbf*ft', poundForce * 0.3048], ['lbf*in', poundForce * 0.0254]]),
@@ -56,15 +57,23 @@ export function convert(value, from, to) {
   const group = Object.values(groups).find(group => group.has(from) && group.has(to))
   const paceToSpeed = groups.pace.has(from) && groups.speed.has(to)
   const speedToPace = groups.speed.has(from) && groups.pace.has(to)
-  if (group === groups.fuelEconomy && value <= 0) throw new Error('Fuel economy must be positive')
+  const economyToConsumption = groups.fuelEconomy.has(from) && groups.fuelConsumption.has(to)
+  const consumptionToEconomy = groups.fuelConsumption.has(from) && groups.fuelEconomy.has(to)
+  const fuelConversion = group === groups.fuelEconomy || group === groups.fuelConsumption
+    || economyToConsumption || consumptionToEconomy
+  if (fuelConversion && value <= 0) throw new Error('Fuel economy must be positive')
   if (group === groups.pace && value <= 0) throw new Error('Pace must be positive')
   if ((paceToSpeed || speedToPace) && value <= 0) throw new Error('Pace and speed must be positive for reciprocal conversions')
   const temperature = temperatures.has(from) && temperatures.has(to)
-  if (!group && !temperature && !paceToSpeed && !speedToPace) throw new Error('Use two supported units of the same kind')
+  if (!group && !temperature && !paceToSpeed && !speedToPace && !fuelConversion) throw new Error('Use two supported units of the same kind')
   let result
   if (temperature) result = convertTemperature(value, temperatures.get(from), temperatures.get(to))
   else if (group) result = value * (group.get(from) / group.get(to))
-  else {
+  else if (fuelConversion) {
+    const economy = groups.fuelEconomy.get(from) ?? groups.fuelEconomy.get(to)
+    const consumption = groups.fuelConsumption.get(from) ?? groups.fuelConsumption.get(to)
+    result = (1 / (economy * consumption)) / value
+  } else {
     const factor = paceToSpeed ? groups.pace.get(from) * groups.speed.get(to)
       : groups.speed.get(from) * groups.pace.get(to)
     result = (1 / factor) / value
