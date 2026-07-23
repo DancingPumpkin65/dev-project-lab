@@ -93,6 +93,21 @@ function batchValues(requests, perform, expected) {
   })
 }
 
+function readBatch(inputFile, jsonl) {
+  const source = readFileSync(inputFile ?? 0, 'utf8').replace(/^\uFEFF/, '')
+  if (!jsonl) return JSON.parse(source)
+  const rows = []
+  for (const [index, line] of source.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue
+    try {
+      rows.push(JSON.parse(line))
+    } catch (error) {
+      throw new Error(`Invalid JSON on line ${index + 1}`, { cause: error })
+    }
+  }
+  return rows
+}
+
 const usage = 'Usage: node convert.mjs VALUE FROM TO [--places=N] [--details]'
 const help = `${usage}
 
@@ -106,6 +121,7 @@ Batch input (read JSON from standard input)
   --batch FROM TO    Convert an array of numbers
   --mixed            Convert an array of { value, from, to } records
   --file=PATH        Read batch input from a file
+  --jsonl            Read and write one JSON record per line
 
 Output (single and batch conversions)
   --places=N         Use 0 to 15 fixed decimal places
@@ -117,9 +133,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     let places
     let details = false
     let inputFile
-    while (args.at(-1) === '--details' || args.at(-1)?.startsWith('--places=') || args.at(-1)?.startsWith('--file=')) {
+    let jsonl = false
+    while (args.at(-1) === '--jsonl' || args.at(-1) === '--details' || args.at(-1)?.startsWith('--places=') || args.at(-1)?.startsWith('--file=')) {
       const option = args.pop()
-      if (option === '--details') {
+      if (option === '--jsonl') {
+        if (jsonl) throw new Error('Use --jsonl only once')
+        jsonl = true
+      } else if (option === '--details') {
         if (details) throw new Error('Use --details only once')
         details = true
       } else if (option.startsWith('--file=')) {
@@ -135,7 +155,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
     }
     const [value, from, to] = args
-    if (inputFile !== undefined && !['--batch', '--mixed'].includes(value)) throw new Error('--file requires a batch command')
+    if (!['--batch', '--mixed'].includes(value)) {
+      if (inputFile !== undefined) throw new Error('--file requires a batch command')
+      if (jsonl) throw new Error('--jsonl requires a batch command')
+    }
+    const printBatch = results => {
+      if (!jsonl) console.log(JSON.stringify(results))
+      else if (results.length) console.log(results.map(result => JSON.stringify(result)).join('\n'))
+    }
     const format = number => {
       if (places === undefined) return number
       if (Math.abs(number) >= 1e21) throw new Error('Value is too large for fixed decimal output')
@@ -165,20 +192,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (value === '--list-json') console.log(JSON.stringify(catalog))
       else for (const [name, units] of Object.entries(catalog)) console.log(`${name}: ${units.join(' ')}`)
     } else if (args.length === 3 && value === '--batch') {
-      const values = JSON.parse(readFileSync(inputFile ?? 0, 'utf8'))
+      const values = readBatch(inputFile, jsonl)
       // Validate the units even for an empty batch. Positive-only families accept one.
       convert(1, from, to)
       const results = batchValues(values, entry => resultFor(entry, from, to), 'Expected a JSON array of numbers')
-      console.log(JSON.stringify(results))
+      printBatch(results)
     } else if (args.length === 1 && value === '--mixed') {
-      const requests = JSON.parse(readFileSync(inputFile ?? 0, 'utf8'))
+      const requests = readBatch(inputFile, jsonl)
       const results = batchValues(requests, request => {
         if (!request || typeof request !== 'object' || Array.isArray(request)) {
           throw new Error('Expected an object with value, from and to')
         }
         return resultFor(request.value, request.from, request.to)
       }, 'Expected a JSON array of conversion requests')
-      console.log(JSON.stringify(results))
+      printBatch(results)
     } else {
       if (args.length !== 3 || !value.trim() || value === '--list') {
         throw new Error('Usage: node convert.mjs (VALUE FROM TO | --list | --list-json | --batch FROM TO | --mixed) [--places=N] [--details]')

@@ -11,9 +11,22 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('round-trips JSON Lines batches and reports malformed input by physical line', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = input => spawnSync(process.execPath, [cli, '--batch', 'km', 'm', '--jsonl', '--details'],
+    { input, encoding: 'utf8' })
+  const valid = run('1\r\n\r\n2\r\n')
+  assert.equal(valid.status, 0, valid.stderr)
+  assert.deepEqual(valid.stdout.trimEnd().split(/\r?\n/).map(line => JSON.parse(line).result), [1000, 2000])
+  const invalid = run('1\n\n{\n')
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /Invalid JSON on line 3/)
+  assert.equal(invalid.stdout, '')
+})
+
 test('reads a named batch file and rejects files on single conversions', () => {
   const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
-  const result = spawnSync(process.execPath, [cli, '--batch', 'km', 'm', '--file=package.json'], { encoding: 'utf8' })
+  const result = spawnSync(process.execPath, [cli, '--batch', 'km', 'm', '--file=' + fileURLToPath(new URL('../../package.json', import.meta.url))], { encoding: 'utf8' })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /Expected a JSON array of numbers/)
   const single = spawnSync(process.execPath, [cli, '1', 'km', 'm', '--file=missing.json'], { encoding: 'utf8' })

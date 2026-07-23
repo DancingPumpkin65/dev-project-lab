@@ -12,7 +12,7 @@ The example prints `2000`. Supported units are length (`m km cm mi ft`), mass (`
 
 Use `--batch FROM TO` with a JSON array on standard input to convert several numbers. For example, `echo '[1,2]' | node projects/unit-converter/convert.mjs --batch km m` prints `[1000,2000]`. Invalid entries report their one-based position and produce no output.
 
-Append `--file=PATH` to either batch command to read the JSON from a named file.
+Append `--file=PATH` to either batch command to read the JSON from a named file. Append `--jsonl` to read and write one JSON record per nonblank line.
 
 Use `--mixed` to convert a JSON array of `{ "value": 2, "from": "km", "to": "m" }` records from standard input. Each record sets its own units, and results appear in the same order.
 
