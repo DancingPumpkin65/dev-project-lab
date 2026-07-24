@@ -11,6 +11,14 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('formats significant digits for both tiny and large conversions', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' })
+  assert.equal(run('0.001234', 'cm', 'm', '--significant=3').stdout.trim(), '0.0000123')
+  assert.equal(run('12345', 'km', 'm', '--significant=3').stdout.trim(), '1.23e+7')
+  assert.match(run('1', 'km', 'm', '--places=2', '--significant=3').stderr, /Choose either/)
+})
+
 test('round-trips JSON Lines batches and reports malformed input by physical line', () => {
   const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
   const run = input => spawnSync(process.execPath, [cli, '--batch', 'km', 'm', '--jsonl', '--details'],

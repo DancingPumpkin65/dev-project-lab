@@ -128,16 +128,18 @@ Batch input (read JSON from standard input)
 
 Output (single and batch conversions)
   --places=N         Use 0 to 15 fixed decimal places
+  --significant=N    Use 1 to 15 significant digits
   --details          Include the input and units in each result`
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const args = process.argv.slice(2)
     let places
+    let significant
     let details = false
     let inputFile
     let jsonl = false
-    while (args.at(-1) === '--jsonl' || args.at(-1) === '--details' || args.at(-1)?.startsWith('--places=') || args.at(-1)?.startsWith('--file=')) {
+    while (args.at(-1) === '--jsonl' || args.at(-1) === '--details' || args.at(-1)?.startsWith('--places=') || args.at(-1)?.startsWith('--significant=') || args.at(-1)?.startsWith('--file=')) {
       const option = args.pop()
       if (option === '--jsonl') {
         if (jsonl) throw new Error('Use --jsonl only once')
@@ -149,6 +151,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         const path = option.slice('--file='.length)
         if (inputFile !== undefined || !path) throw new Error('Specify one nonempty input filename')
         inputFile = path
+      } else if (option.startsWith('--significant=')) {
+        const digits = option.slice('--significant='.length)
+        if (significant !== undefined || !/^(?:[1-9]|1[0-5])$/.test(digits)) {
+          throw new Error('Specify significant digits once, as an integer from 1 to 15')
+        }
+        significant = Number(digits)
       } else {
         const digits = option.slice('--places='.length)
         if (places !== undefined || !/^(?:[0-9]|1[0-5])$/.test(digits)) {
@@ -157,6 +165,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         places = Number(digits)
       }
     }
+    if (places !== undefined && significant !== undefined) throw new Error('Choose either --places or --significant')
     const [value, from, to] = args
     if (!['--batch', '--mixed'].includes(value)) {
       if (inputFile !== undefined) throw new Error('--file requires a batch command')
@@ -167,6 +176,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       else if (results.length) console.log(results.map(result => JSON.stringify(result)).join('\n'))
     }
     const format = number => {
+      if (significant !== undefined) return number.toPrecision(significant)
       if (places === undefined) return number
       if (Math.abs(number) >= 1e21) throw new Error('Value is too large for fixed decimal output')
       return number.toFixed(places)
@@ -175,9 +185,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const result = format(convert(input, from, to))
       return details ? { value: input, from, to, result } : result
     }
-    if (args.length === 1 && ['--help', '-h'].includes(value) && places === undefined && !details) {
+    if (args.length === 1 && ['--help', '-h'].includes(value) && places === undefined && significant === undefined && !details) {
       console.log(help)
-    } else if (args.length === 2 && value === '--compatible' && places === undefined && !details) {
+    } else if (args.length === 2 && value === '--compatible' && places === undefined && significant === undefined && !details) {
       const units = [...Object.values(groups), temperatures].flatMap(group => [...group.keys()])
       if (!units.includes(from)) throw new Error(`Unknown unit: ${from}`)
       const targets = units.filter(to => {
@@ -189,7 +199,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         }
       })
       console.log(JSON.stringify(targets))
-    } else if (args.length === 1 && ['--list', '--list-json'].includes(value) && places === undefined && !details) {
+    } else if (args.length === 1 && ['--list', '--list-json'].includes(value) && places === undefined && significant === undefined && !details) {
       const catalog = Object.fromEntries(Object.entries({ ...groups, temperature: temperatures })
         .map(([name, units]) => [name, [...units.keys()]]))
       if (value === '--list-json') console.log(JSON.stringify(catalog))

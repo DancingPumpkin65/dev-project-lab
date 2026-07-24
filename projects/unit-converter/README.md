@@ -18,6 +18,8 @@ Use `--mixed` to convert a JSON array of `{ "value": 2, "from": "km", "to": "m" 
 
 Append `--places=N` to a conversion command for fixed decimal output with 0 to 15 decimal places. Batch output uses JSON strings to preserve trailing zeros. Values with magnitude at least `1e21` are outside fixed decimal output range.
 
+Use `--significant=N` for 1 to 15 significant digits, with scientific notation when needed. Batch results are strings. Choose either `--significant` or `--places`.
+
 Area supports `m2 cm2 km2 ft2 ha acre`. The acre uses 43,560 international square feet.
 
 Conversion definitions follow [NIST SP 811, Appendix B](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors).
