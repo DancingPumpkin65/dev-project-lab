@@ -128,7 +128,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       else for (const [name, units] of Object.entries(catalog)) console.log(`${name}: ${units.join(' ')}`)
     } else if (args.length === 3 && value === '--batch') {
       const values = JSON.parse(readFileSync(0, 'utf8'))
-      convert(0, from, to)
+      // Validate the units even for an empty batch. Positive-only families accept one.
+      convert(1, from, to)
       const results = batchValues(values, entry => resultFor(entry, from, to), 'Expected a JSON array of numbers')
       console.log(JSON.stringify(results))
     } else if (args.length === 1 && value === '--mixed') {

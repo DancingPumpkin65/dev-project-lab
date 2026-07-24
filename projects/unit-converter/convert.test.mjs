@@ -11,6 +11,20 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('batch conversion accepts positive-only units and still validates empty requests', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (from, to, input) => spawnSync(process.execPath, [cli, '--batch', from, to, '--places=2'],
+    { input, encoding: 'utf8' })
+  const pace = run('min/km', 'km/h', '[5,6]')
+  assert.equal(pace.status, 0, pace.stderr)
+  assert.deepEqual(JSON.parse(pace.stdout), ['12.00', '10.00'])
+  const empty = run('mpg_US', 'L/100km', '[]')
+  assert.equal(empty.status, 0, empty.stderr)
+  assert.deepEqual(JSON.parse(empty.stdout), [])
+  assert.match(run('missing', 'km/h', '[]').stderr, /same kind/)
+  assert.match(run('min/km', 'km/h', '[5,0]').stderr, /Value 2/)
+})
+
 test('converts fuel consumption reciprocally in both directions', () => {
   assert.equal(convert(10, 'L/100km', 'km/L'), 10)
   assert.ok(Math.abs(convert(30, 'mpg_US', 'L/100km') - 7.8405) < 0.0001)
