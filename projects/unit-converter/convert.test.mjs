@@ -22,6 +22,10 @@ test('round-trips JSON Lines batches and reports malformed input by physical lin
   assert.equal(invalid.status, 1)
   assert.match(invalid.stderr, /Invalid JSON on line 3/)
   assert.equal(invalid.stdout, '')
+  const wrongType = run('1\n\n"bad"\n')
+  assert.equal(wrongType.status, 1)
+  assert.match(wrongType.stderr, /Line 3: Enter a finite number/)
+  assert.equal(wrongType.stdout, '')
 })
 
 test('reads a named batch file and rejects files on single conversions', () => {
