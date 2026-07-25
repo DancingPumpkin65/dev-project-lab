@@ -11,6 +11,14 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('prints linear scaling factors and rejects affine or reciprocal pairs', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (...args) => spawnSync(process.execPath, [cli, '--factor', ...args], { encoding: 'utf8' })
+  assert.equal(run('km', 'm', '--places=2').stdout.trim(), '1000.00')
+  assert.match(run('C', 'F').stderr, /linear measurement family/)
+  assert.match(run('min/km', 'km/h').stderr, /linear measurement family/)
+})
+
 test('formats significant digits for both tiny and large conversions', () => {
   const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' })

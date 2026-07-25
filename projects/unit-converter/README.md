@@ -58,4 +58,6 @@ Fuel economy supports `km/L`, `mpg_US`, and `mpg_imp`. The gallon variants have 
 
 Use `--compatible UNIT` to list valid target symbols as a JSON array, including reciprocal targets for pace and fuel economy. Use `--help` to see available commands.
 
+Use `--factor FROM TO` to print the multiplier for two units in the same linear measurement family.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
