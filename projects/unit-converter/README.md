@@ -52,4 +52,6 @@ Running pace supports `s/km`, `min/km`, `s/mi`, and `min/mi`. Supply a positive 
 
 Fuel economy supports `km/L`, `mpg_US`, and `mpg_imp`. The gallon variants have different volumes. Convert between those units and consumption in `L/100km` or `L/km`. Supply a positive value.
 
+Use `--compatible UNIT` to list valid target symbols as a JSON array, including reciprocal targets for pace and fuel economy. Use `--help` to see available commands.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.

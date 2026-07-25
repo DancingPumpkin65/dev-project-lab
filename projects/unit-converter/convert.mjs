@@ -93,6 +93,23 @@ function batchValues(requests, perform, expected) {
   })
 }
 
+const usage = 'Usage: node convert.mjs VALUE FROM TO [--places=N] [--details]'
+const help = `${usage}
+
+Discovery
+  --list             List unit symbols by family
+  --list-json        Print the unit catalog as JSON
+  --compatible UNIT  List valid targets for UNIT as a JSON array
+  -h, --help         Show this help
+
+Batch input (read JSON from standard input)
+  --batch FROM TO    Convert an array of numbers
+  --mixed            Convert an array of { value, from, to } records
+
+Output (single and batch conversions)
+  --places=N         Use 0 to 15 fixed decimal places
+  --details          Include the input and units in each result`
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const args = process.argv.slice(2)
@@ -121,7 +138,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const result = format(convert(input, from, to))
       return details ? { value: input, from, to, result } : result
     }
-    if (args.length === 1 && ['--list', '--list-json'].includes(value) && places === undefined && !details) {
+    if (args.length === 1 && ['--help', '-h'].includes(value) && places === undefined && !details) {
+      console.log(help)
+    } else if (args.length === 2 && value === '--compatible' && places === undefined && !details) {
+      const units = [...Object.values(groups), temperatures].flatMap(group => [...group.keys()])
+      if (!units.includes(from)) throw new Error(`Unknown unit: ${from}`)
+      const targets = units.filter(to => {
+        try {
+          convert(1, from, to)
+          return true
+        } catch {
+          return false
+        }
+      })
+      console.log(JSON.stringify(targets))
+    } else if (args.length === 1 && ['--list', '--list-json'].includes(value) && places === undefined && !details) {
       const catalog = Object.fromEntries(Object.entries({ ...groups, temperature: temperatures })
         .map(([name, units]) => [name, [...units.keys()]]))
       if (value === '--list-json') console.log(JSON.stringify(catalog))

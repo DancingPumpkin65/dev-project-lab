@@ -11,6 +11,19 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('lists compatible symbols including reciprocal targets', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' })
+  const result = run('--compatible', 'min/km')
+  assert.equal(result.status, 0, result.stderr)
+  const targets = JSON.parse(result.stdout)
+  assert.ok(targets.includes('min/mi'))
+  assert.ok(targets.includes('km/h'))
+  assert.ok(!targets.includes('kg'))
+  assert.match(run('--compatible', 'missing').stderr, /Unknown unit/)
+  assert.match(run('--help').stdout, /--compatible UNIT/)
+})
+
 test('batch conversion accepts positive-only units and still validates empty requests', () => {
   const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
   const run = (from, to, input) => spawnSync(process.execPath, [cli, '--batch', from, to, '--places=2'],
