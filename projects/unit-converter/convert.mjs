@@ -111,12 +111,26 @@ function readBatch(inputFile, jsonl) {
   return { rows, lines }
 }
 
+function compatibleTargets(from) {
+  const units = [...Object.values(groups), temperatures].flatMap(group => [...group.keys()])
+  if (!units.includes(from)) throw new Error(`Unknown unit: ${from}`)
+  return units.filter(to => {
+    try {
+      convert(1, from, to)
+      return true
+    } catch {
+      return false
+    }
+  })
+}
+
 const usage = 'Usage: node convert.mjs VALUE FROM TO [--places=N] [--details]'
 const help = `${usage}
 
 Discovery
   --list             List unit symbols by family
   --list-json        Print the unit catalog as JSON
+  --to-all VALUE UNIT  Convert to each compatible target as JSON
   --factor FROM TO   Print the multiplier for a same-family linear conversion
   --compatible UNIT  List valid targets for UNIT as a JSON array
   -h, --help         Show this help
@@ -193,17 +207,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (!group) throw new Error('--factor requires two units from a linear measurement family')
       console.log(format(group.get(from) / group.get(to)))
     } else if (args.length === 2 && value === '--compatible' && places === undefined && significant === undefined && !details) {
-      const units = [...Object.values(groups), temperatures].flatMap(group => [...group.keys()])
-      if (!units.includes(from)) throw new Error(`Unknown unit: ${from}`)
-      const targets = units.filter(to => {
-        try {
-          convert(1, from, to)
-          return true
-        } catch {
-          return false
-        }
-      })
-      console.log(JSON.stringify(targets))
+      console.log(JSON.stringify(compatibleTargets(from)))
+    } else if (args.length === 3 && value === '--to-all' && !details) {
+      if (!from.trim()) throw new Error('Enter a finite number')
+      const targets = compatibleTargets(to)
+      const entries = targets.map(target => [target, format(convert(Number(from), to, target))])
+      console.log(JSON.stringify(Object.fromEntries(entries)))
     } else if (args.length === 1 && ['--list', '--list-json'].includes(value) && places === undefined && significant === undefined && !details) {
       const catalog = Object.fromEntries(Object.entries({ ...groups, temperature: temperatures })
         .map(([name, units]) => [name, [...units.keys()]]))

@@ -11,6 +11,17 @@ test('converts length, mass and time', () => {
   assert.equal(convert(Number.MAX_VALUE, 'km', 'km'), Number.MAX_VALUE)
 })
 
+test('reports all compatible results with requested formatting', () => {
+  const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
+  const run = (...args) => spawnSync(process.execPath, [cli, '--to-all', ...args], { encoding: 'utf8' })
+  const result = run('0', 'C', '--places=2')
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout), { C: '0.00', F: '32.00', K: '273.15' })
+  const invalid = run('bad', 'C')
+  assert.equal(invalid.status, 1)
+  assert.equal(invalid.stdout, '')
+})
+
 test('prints linear scaling factors and rejects affine or reciprocal pairs', () => {
   const cli = fileURLToPath(new URL('./convert.mjs', import.meta.url))
   const run = (...args) => spawnSync(process.execPath, [cli, '--factor', ...args], { encoding: 'utf8' })

@@ -60,4 +60,6 @@ Use `--compatible UNIT` to list valid target symbols as a JSON array, including 
 
 Use `--factor FROM TO` to print the multiplier for two units in the same linear measurement family.
 
+Use `--to-all VALUE UNIT` to convert to every compatible target in one JSON object keyed by unit symbol. Formatting options apply to each result.
+
 Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
