@@ -1,9 +1,11 @@
 const express = require('express');
+const { join } = require('node:path');
 const itemRoutes = require('./routes/itemRoutes');
 const inventoryRoutes = require('./routes/inventory');
 
 const app = express();
 app.use(express.json());
+app.use('/dashboard', express.static(join(__dirname, 'projects', 'inventory-dashboard')));
 app.use('/', itemRoutes);
 app.use('/api/v1/items', require('./routes/v1Items'));
 app.use('/api/v1/inventory', inventoryRoutes);

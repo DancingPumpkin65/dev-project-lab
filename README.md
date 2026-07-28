@@ -13,6 +13,10 @@ Original projects were built for this exercise. The exercise commit dates are si
 
 Each project README lists its entry point, example output, tests and inspiration. The new tools use Node.js 24 or newer and require no package installation. For the entire suite, run `npm ci` and `npm test` from the repository root.
 
+## Inventory Dashboard
+
+Run npm start and open http://localhost:3000/dashboard/ to browse the inventory served by the item API.
+
 ## Legacy Docker API
 
 To run the existing item API locally with Node.js 24 or newer:

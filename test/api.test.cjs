@@ -58,6 +58,12 @@ for (const entry of ['app.js', 'index.js']) {
             return response.json();
         }
 
+        const dashboard = await fetch(`http://127.0.0.1:${port}/dashboard/`)
+        assert.equal(dashboard.status, 200);
+        assert.match(await dashboard.text(), /<h1>Inventory<\/h1>/);
+        const script = await fetch(`http://127.0.0.1:${port}/dashboard/dashboard.js`)
+        assert.equal(script.status, 200);
+        assert.match(await script.text(), /\/api\/v1\/items/);
         assert.equal((await request('/')).body.length, 2);
         assert.deepEqual(await request('/api/v1/inventory/readiness'), { ready: true });
         assert.deepEqual(await request('/api/v1/items?limit=1&offset=1'), {

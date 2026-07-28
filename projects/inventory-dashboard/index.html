@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory Dashboard</title>
+  <link rel="stylesheet" href="/dashboard/dashboard.css">
+  <script src="/dashboard/dashboard.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><h1>Inventory</h1><button type="button" id="refresh">Refresh</button></header>
+    <section aria-labelledby="items-heading">
+      <h2 id="items-heading">Items</h2>
+      <p id="status" role="status"></p>
+      <table>
+        <thead><tr><th scope="col">Item</th><th scope="col">ID</th></tr></thead>
+        <tbody id="items"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
