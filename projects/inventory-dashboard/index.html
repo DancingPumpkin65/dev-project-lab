@@ -12,11 +12,20 @@
     <header><h1>Inventory</h1><button type="button" id="refresh">Refresh</button></header>
     <section aria-labelledby="items-heading">
       <h2 id="items-heading">Items</h2>
+      <form id="search-form" role="search">
+        <label for="search">Search item names</label>
+        <input type="search" id="search" maxlength="120">
+        <button type="submit">Search</button>
+      </form>
       <p id="status" role="status"></p>
       <table>
         <thead><tr><th scope="col">Item</th><th scope="col">ID</th></tr></thead>
         <tbody id="items"></tbody>
       </table>
+      <nav aria-label="Inventory pages">
+        <button type="button" id="previous" disabled>Previous</button>
+        <button type="button" id="next" disabled>Next</button>
+      </nav>
     </section>
   </main>
 </body>

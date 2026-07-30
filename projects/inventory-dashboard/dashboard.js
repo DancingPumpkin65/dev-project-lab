@@ -1,14 +1,33 @@
 const rows = document.querySelector('#items')
 const status = document.querySelector('#status')
 const refresh = document.querySelector('#refresh')
+const form = document.querySelector('#search-form')
+const search = document.querySelector('#search')
+const previous = document.querySelector('#previous')
+const next = document.querySelector('#next')
+
+const pageSize = 25
+let query = ''
+let offset = 0
+let loading = false
 
 async function loadInventory() {
-  refresh.disabled = true
+  if (loading) return
+  loading = true
+  refresh.disabled = previous.disabled = next.disabled = true
   status.textContent = 'Loading inventory…'
   try {
-    const response = await fetch('/api/v1/items')
-    if (!response.ok) throw new Error('Inventory request failed')
-    const { items, total } = await response.json()
+    let page
+    while (true) {
+      const params = new URLSearchParams({ limit: pageSize, offset })
+      if (query) params.set('q', query)
+      const response = await fetch('/api/v1/items?' + params)
+      if (!response.ok) throw new Error('Inventory request failed')
+      page = await response.json()
+      if (page.total === 0 || offset < page.total) break
+      offset = Math.floor((page.total - 1) / pageSize) * pageSize
+    }
+    const { items, total } = page
     rows.replaceChildren(...items.map(item => {
       const row = document.createElement('tr')
       for (const value of [item.name, item.id]) {
@@ -18,14 +37,39 @@ async function loadInventory() {
       }
       return row
     }))
-    status.textContent = total === 0 ? 'No items yet.' : `Showing ${items.length} of ${total} items.`
+    status.textContent = total === 0
+      ? (query ? 'No items match your search.' : 'No items yet.')
+      : `Showing ${offset + 1}–${offset + items.length} of ${total} items.`
+    previous.disabled = offset === 0
+    next.disabled = offset + items.length >= total
   } catch {
     rows.replaceChildren()
     status.textContent = 'Unable to load inventory. Use Refresh to try again.'
   } finally {
+    loading = false
     refresh.disabled = false
   }
 }
+
+form.addEventListener('submit', event => {
+  event.preventDefault()
+  if (loading) return
+  query = search.value.trim()
+  offset = 0
+  loadInventory()
+})
+
+previous.addEventListener('click', () => {
+  if (loading || previous.disabled) return
+  offset = Math.max(0, offset - pageSize)
+  loadInventory()
+})
+
+next.addEventListener('click', () => {
+  if (loading || next.disabled) return
+  offset += pageSize
+  loadInventory()
+})
 
 refresh.addEventListener('click', loadInventory)
 loadInventory()

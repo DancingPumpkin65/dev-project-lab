@@ -60,7 +60,10 @@ for (const entry of ['app.js', 'index.js']) {
 
         const dashboard = await fetch(`http://127.0.0.1:${port}/dashboard/`)
         assert.equal(dashboard.status, 200);
-        assert.match(await dashboard.text(), /<h1>Inventory<\/h1>/);
+        const dashboardHtml = await dashboard.text();
+        assert.match(dashboardHtml, /id="search-form"/);
+        assert.match(dashboardHtml, /id="next" disabled/);
+        assert.match(dashboardHtml, /<h1>Inventory<\/h1>/);
         const script = await fetch(`http://127.0.0.1:${port}/dashboard/dashboard.js`)
         assert.equal(script.status, 200);
         assert.match(await script.text(), /\/api\/v1\/items/);
