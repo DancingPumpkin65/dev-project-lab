@@ -15,7 +15,7 @@ Each project README lists its entry point, example output, tests and inspiration
 
 ## Inventory Dashboard
 
-Run npm start and open http://localhost:3000/dashboard/ to browse the inventory served by the item API. Search by name or use Previous and Next to browse more items.
+Run npm start and open http://localhost:3000/dashboard/ to browse the inventory served by the item API. Search by name, choose a name sort order, or use Previous and Next to browse more items.
 
 ## Legacy Docker API
 

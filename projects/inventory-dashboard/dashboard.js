@@ -3,12 +3,15 @@ const status = document.querySelector('#status')
 const refresh = document.querySelector('#refresh')
 const form = document.querySelector('#search-form')
 const search = document.querySelector('#search')
+const sort = document.querySelector('#sort')
+const nameHeading = document.querySelector('#item-name')
 const previous = document.querySelector('#previous')
 const next = document.querySelector('#next')
 
 const pageSize = 25
 let query = ''
 let offset = 0
+let sortOrder = ''
 let loading = false
 
 async function loadInventory() {
@@ -21,6 +24,7 @@ async function loadInventory() {
     while (true) {
       const params = new URLSearchParams({ limit: pageSize, offset })
       if (query) params.set('q', query)
+      if (sortOrder) params.set('sort', sortOrder)
       const response = await fetch('/api/v1/items?' + params)
       if (!response.ok) throw new Error('Inventory request failed')
       page = await response.json()
@@ -40,7 +44,9 @@ async function loadInventory() {
     status.textContent = total === 0
       ? (query ? 'No items match your search.' : 'No items yet.')
       : `Showing ${offset + 1}–${offset + items.length} of ${total} items.`
-    previous.disabled = offset === 0
+    if (sortOrder) nameHeading.setAttribute('aria-sort', sortOrder === 'name' ? 'ascending' : 'descending')
+    else nameHeading.removeAttribute('aria-sort')
+    previous.disabled = offset === 0 || total === 0
     next.disabled = offset + items.length >= total
   } catch {
     rows.replaceChildren()
@@ -55,6 +61,7 @@ form.addEventListener('submit', event => {
   event.preventDefault()
   if (loading) return
   query = search.value.trim()
+  sortOrder = sort.value
   offset = 0
   loadInventory()
 })

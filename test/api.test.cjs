@@ -63,6 +63,9 @@ for (const entry of ['app.js', 'index.js']) {
         const dashboardHtml = await dashboard.text();
         assert.match(dashboardHtml, /id="search-form"/);
         assert.match(dashboardHtml, /id="next" disabled/);
+        assert.match(dashboardHtml, /<option value="-name">/);
+        assert.deepEqual((await request('/api/v1/items?sort=-name&limit=1')).items,
+            [{ id: 2, name: 'Item 2' }]);
         assert.match(dashboardHtml, /<h1>Inventory<\/h1>/);
         const script = await fetch(`http://127.0.0.1:${port}/dashboard/dashboard.js`)
         assert.equal(script.status, 200);
