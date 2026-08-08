@@ -1,3 +1,5 @@
+import { verifySnapshot } from './snapshot.mjs'
+
 const rows = document.querySelector('#items')
 const status = document.querySelector('#status')
 const refresh = document.querySelector('#refresh')
@@ -80,3 +82,31 @@ next.addEventListener('click', () => {
 
 refresh.addEventListener('click', loadInventory)
 loadInventory()
+
+const download = document.querySelector('#snapshot-download')
+const snapshotStatus = document.querySelector('#snapshot-status')
+download.addEventListener('click', async () => {
+  if (!globalThis.crypto?.subtle) {
+    snapshotStatus.textContent = 'Verified downloads require HTTPS or localhost.'
+    return
+  }
+  download.disabled = true
+  snapshotStatus.textContent = 'Preparing backup…'
+  try {
+    const response = await fetch('/api/v1/inventory/export', { cache: 'no-store' })
+    if (!response.ok) throw new Error('Unable to download the backup. Try again.')
+    const bytes = await response.arrayBuffer()
+    await verifySnapshot(bytes, response.headers.get('Content-Digest'))
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'inventory.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+    snapshotStatus.textContent = 'Verified backup download started.'
+  } catch (error) {
+    snapshotStatus.textContent = error.message
+  } finally {
+    download.disabled = false
+  }
+})

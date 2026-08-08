@@ -63,6 +63,9 @@ for (const entry of ['app.js', 'index.js']) {
         const dashboardHtml = await dashboard.text();
         assert.match(dashboardHtml, /id="search-form"/);
         assert.match(dashboardHtml, /id="next" disabled/);
+        assert.match(dashboardHtml, /id="snapshot-download"/);
+        const snapshotModule = await fetch(`http://127.0.0.1:${port}/dashboard/snapshot.mjs`);
+        assert.equal(snapshotModule.status, 200);
         assert.match(dashboardHtml, /<option value="-name">/);
         assert.deepEqual((await request('/api/v1/items?sort=-name&limit=1')).items,
             [{ id: 2, name: 'Item 2' }]);

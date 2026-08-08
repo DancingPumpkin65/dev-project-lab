@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inventory Dashboard</title>
   <link rel="stylesheet" href="/dashboard/dashboard.css">
-  <script src="/dashboard/dashboard.js" defer></script>
+  <script src="/dashboard/dashboard.js" type="module"></script>
 </head>
 <body>
   <main>
@@ -32,6 +32,12 @@
         <button type="button" id="previous" disabled>Previous</button>
         <button type="button" id="next" disabled>Next</button>
       </nav>
+    </section>
+    <section class="snapshot" aria-labelledby="snapshot-heading">
+      <h2 id="snapshot-heading">Backup</h2>
+      <p>Download a verified JSON snapshot of the entire inventory.</p>
+      <button type="button" id="snapshot-download">Download snapshot</button>
+      <p id="snapshot-status" role="status"></p>
     </section>
   </main>
 </body>
