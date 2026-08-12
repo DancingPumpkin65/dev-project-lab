@@ -110,3 +110,59 @@ download.addEventListener('click', async () => {
     download.disabled = false
   }
 })
+
+const compareForm = document.querySelector('#compare-form')
+const snapshotFile = document.querySelector('#snapshot-file')
+const compareButton = document.querySelector('#compare-button')
+const compareStatus = document.querySelector('#compare-status')
+const changes = document.querySelector('#snapshot-changes')
+
+compareForm.addEventListener('submit', async event => {
+  event.preventDefault()
+  const file = snapshotFile.files[0]
+  if (!file || compareButton.disabled) return
+  changes.replaceChildren()
+  if (file.size > 100 * 1024) {
+    compareStatus.textContent = 'Choose an inventory snapshot no larger than 100 KB.'
+    return
+  }
+  snapshotFile.disabled = compareButton.disabled = true
+  compareStatus.textContent = 'Comparing snapshot…'
+  try {
+    const response = await fetch('/api/v1/inventory/compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: file
+    })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || 'Unable to compare this snapshot.')
+    compareStatus.textContent = result.equal ? 'This snapshot matches the live inventory.'
+      : `${result.added.length} to add, ${result.removed.length} to remove, ${result.changed.length} to rename.`
+    const groups = [
+      ['Add', result.added, item => item.name],
+      ['Remove', result.removed, item => item.name],
+      ['Rename', result.changed, item => `${item.before} → ${item.after}`]
+    ]
+    for (const [label, items, describe] of groups) {
+      if (!items.length) continue
+      const heading = document.createElement('h3')
+      heading.textContent = label
+      const list = document.createElement('ul')
+      for (const item of items) {
+        const row = document.createElement('li')
+        row.textContent = `#${item.id} · ${describe(item)}`
+        list.append(row)
+      }
+      changes.append(heading, list)
+    }
+  } catch (error) {
+    compareStatus.textContent = error.message || 'Unable to compare this snapshot.'
+  } finally {
+    snapshotFile.disabled = compareButton.disabled = false
+  }
+})
+
+snapshotFile.addEventListener('change', () => {
+  changes.replaceChildren()
+  compareStatus.textContent = ''
+})

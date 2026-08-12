@@ -38,6 +38,13 @@
       <p>Download a verified JSON snapshot of the entire inventory.</p>
       <button type="button" id="snapshot-download">Download snapshot</button>
       <p id="snapshot-status" role="status"></p>
+      <form id="compare-form">
+        <label for="snapshot-file">Compare a saved snapshot</label>
+        <input type="file" id="snapshot-file" accept=".json,application/json" required>
+        <button type="submit" id="compare-button">Compare</button>
+      </form>
+      <p id="compare-status" role="status"></p>
+      <div id="snapshot-changes"></div>
     </section>
   </main>
 </body>

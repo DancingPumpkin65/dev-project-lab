@@ -14,7 +14,7 @@ section { padding: clamp(1rem, 4vw, 2rem); border: 1px solid #c9d2e0; border-rad
 button { padding: .65rem 1rem; border: 1px solid #324d8d; border-radius: .5rem; background: #324d8d; color: #fff; font: inherit; cursor: pointer; }
 button:disabled { opacity: .65; cursor: wait; }
 :focus-visible { outline: .2rem solid #155db1; outline-offset: .2rem; }
-#status { color: #485570; }
+#status, #snapshot-status, #compare-status { color: #485570; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; }
 th, td { border-bottom: 1px solid #dae0ea; padding: .85rem .5rem; overflow-wrap: anywhere; }
 th:first-child { width: 65%; }
