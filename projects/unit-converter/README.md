@@ -1,0 +1,12 @@
+# Unit Converter
+
+Use Node.js 24 or newer. No package install is required. Run from the repository root.
+
+```sh
+node projects/unit-converter/convert.mjs 2 km m
+node --test projects/unit-converter/convert.test.mjs
+```
+
+The example prints `2000`. Supported units are length (`m km cm mi ft`), mass (`kg g lb oz`), and time (`s min h`). Invalid numbers, unsupported conversions and overflow report an error and exit with status 1.
+
+Inspired by [Qalculate!](https://github.com/Qalculate/libqalculate). The implementation and tests are original.
