@@ -1,0 +1,14 @@
+# Task Ledger
+
+Use Node.js 24 or newer with its bundled SQLite module. No package install is required. Run from the repository root and choose a database path in an existing writable directory.
+
+```sh
+node projects/task-ledger/tasks.mjs tasks.sqlite add "Write tests"
+node projects/task-ledger/tasks.mjs tasks.sqlite list
+node projects/task-ledger/tasks.mjs tasks.sqlite done 1
+node --test projects/task-ledger/tasks.test.mjs
+```
+
+On a fresh database, the first command prints ID `1`. The list prints one JSON object per task in ID order. The `done` command prints the completed ID and is safe to repeat. Invalid commands and missing IDs exit with status 1. Keep the database file to retain your tasks.
+
+Inspired by [todo.txt-cli](https://github.com/todotxt/todo.txt-cli). The SQLite format, code and tests are original.
