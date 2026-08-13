@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const cli = fileURLToPath(new URL('./tasks.mjs', import.meta.url))
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'task-ledger-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'tasks.sqlite')
+  return { file, run: (...args) => spawnSync(process.execPath, [cli, file, ...args], { encoding: 'utf8' }) }
+}
+
+test('persists tasks across runs and completes them idempotently', t => {
+  const { run } = fixture(t)
+  assert.equal(run('list').stdout, '')
+  assert.equal(run('add', "Pick up Alex's book").stdout.trim(), '1')
+  assert.equal(run('add', 'Write tests').stdout.trim(), '2')
+  assert.equal(run('done', '2').status, 0)
+  assert.equal(run('done', '2').status, 0)
+  const list = run('list')
+  assert.equal(list.status, 0)
+  assert.deepEqual(list.stdout.trim().split('\n').map(line => JSON.parse(line)), [
+    { id: 1, title: "Pick up Alex's book", done: false },
+    { id: 2, title: 'Write tests', done: true }
+  ])
+})
+
+test('rejects invalid commands before touching disk and reports missing IDs', t => {
+  const { file, run } = fixture(t)
+  assert.equal(run('add', '  ').status, 1)
+  assert.equal(run('done', '1.5').status, 1)
+  assert.equal(run('constructor').status, 1)
+  assert.equal(existsSync(file), false)
+  const result = run('done', '7')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Task not found/)
+})
