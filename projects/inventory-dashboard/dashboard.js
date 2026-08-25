@@ -15,6 +15,7 @@ let query = ''
 let offset = 0
 let sortOrder = ''
 let loading = false
+let refreshPending = false
 
 async function loadInventory() {
   if (loading) return
@@ -56,6 +57,10 @@ async function loadInventory() {
   } finally {
     loading = false
     refresh.disabled = false
+    if (refreshPending) {
+      refreshPending = false
+      loadInventory()
+    }
   }
 }
 
@@ -165,4 +170,43 @@ compareForm.addEventListener('submit', async event => {
 snapshotFile.addEventListener('change', () => {
   changes.replaceChildren()
   compareStatus.textContent = ''
+})
+
+const createForm = document.querySelector('#create-form')
+const createStatus = document.querySelector('#create-status')
+const createButton = document.querySelector('#create-button')
+
+createForm.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (createButton.disabled) return
+  const name = document.querySelector('#new-name').value.trim()
+  const raw = document.querySelector('#new-id').value.trim()
+  const numeric = document.querySelector('#id-type').value === 'number'
+  const id = numeric ? Number(raw) : raw
+  const validId = numeric ? /^[0-9]+$/.test(raw) && Number.isSafeInteger(id) && id > 0
+    : /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(raw)
+  if (!name || !validId) {
+    createStatus.textContent = !name ? 'Enter an item name.' : 'Enter a valid item ID for the selected type.'
+    return
+  }
+  const controls = [...createForm.elements]
+  for (const control of controls) control.disabled = true
+  createStatus.textContent = 'Adding item…'
+  try {
+    const response = await fetch('/api/v1/items', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, name })
+    })
+    const item = await response.json()
+    if (!response.ok) throw new Error(item.error || 'Unable to add the item.')
+    createForm.reset()
+    createStatus.textContent = `Added ${item.name}.`
+    if (loading) refreshPending = true
+    else loadInventory()
+  } catch (error) {
+    createStatus.textContent = error.message || 'Unable to add the item.'
+  } finally {
+    for (const control of controls) control.disabled = false
+  }
 })

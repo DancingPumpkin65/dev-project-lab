@@ -33,6 +33,22 @@
         <button type="button" id="next" disabled>Next</button>
       </nav>
     </section>
+    <section class="snapshot" aria-labelledby="create-heading">
+      <h2 id="create-heading">Add item</h2>
+      <form id="create-form">
+        <label for="new-name">Name</label>
+        <input id="new-name" maxlength="120" required>
+        <label for="new-id">Item ID</label>
+        <input id="new-id" maxlength="64" required>
+        <label for="id-type">ID type</label>
+        <select id="id-type">
+          <option value="text">Text code</option>
+          <option value="number">Positive integer</option>
+        </select>
+        <button id="create-button" type="submit">Add item</button>
+      </form>
+      <p id="create-status" role="status"></p>
+    </section>
     <section class="snapshot" aria-labelledby="snapshot-heading">
       <h2 id="snapshot-heading">Backup</h2>
       <p>Download a verified JSON snapshot of the entire inventory.</p>
