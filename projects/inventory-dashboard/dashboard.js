@@ -10,6 +10,15 @@ const nameHeading = document.querySelector('#item-name')
 const previous = document.querySelector('#previous')
 const next = document.querySelector('#next')
 
+const renameDialog = document.querySelector('#rename-dialog')
+const renameForm = document.querySelector('#rename-form')
+const renameName = document.querySelector('#rename-name')
+const renameSave = document.querySelector('#rename-save')
+const renameCancel = document.querySelector('#rename-cancel')
+const renameError = document.querySelector('#rename-error')
+const renameStatus = document.querySelector('#rename-status')
+let renameItem
+
 const pageSize = 25
 let query = ''
 let offset = 0
@@ -42,6 +51,20 @@ async function loadInventory() {
         cell.textContent = value
         row.append(cell)
       }
+      const actions = document.createElement('td')
+      const rename = document.createElement('button')
+      rename.type = 'button'
+      rename.textContent = 'Rename'
+      rename.setAttribute('aria-label', 'Rename ' + item.name)
+      rename.addEventListener('click', () => {
+        renameItem = item
+        renameName.value = item.name
+        renameError.textContent = ''
+        renameDialog.showModal()
+        renameName.select()
+      })
+      actions.append(rename)
+      row.append(actions)
       return row
     }))
     status.textContent = total === 0
@@ -206,6 +229,41 @@ createForm.addEventListener('submit', async event => {
     else loadInventory()
   } catch (error) {
     createStatus.textContent = error.message || 'Unable to add the item.'
+  } finally {
+    for (const control of controls) control.disabled = false
+  }
+})
+
+renameCancel.addEventListener('click', () => renameDialog.close())
+renameDialog.addEventListener('cancel', event => {
+  if (renameSave.disabled) event.preventDefault()
+})
+
+renameForm.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (renameSave.disabled || !renameItem) return
+  const name = renameName.value.trim()
+  if (!name) {
+    renameError.textContent = 'Enter an item name.'
+    return
+  }
+  const controls = [...renameForm.elements]
+  for (const control of controls) control.disabled = true
+  renameError.textContent = 'Saving name…'
+  try {
+    const response = await fetch('/api/v1/items/' + encodeURIComponent(renameItem.id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    })
+    const item = await response.json()
+    if (!response.ok) throw new Error(item.error || 'Unable to rename the item.')
+    renameDialog.close()
+    renameStatus.textContent = `Renamed item #${item.id} to ${item.name}.`
+    if (loading) refreshPending = true
+    else loadInventory()
+  } catch (error) {
+    renameError.textContent = error.message || 'Unable to rename the item.'
   } finally {
     for (const control of controls) control.disabled = false
   }

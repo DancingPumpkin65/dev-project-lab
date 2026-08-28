@@ -25,7 +25,7 @@
       </form>
       <p id="status" role="status"></p>
       <table>
-        <thead><tr><th scope="col" id="item-name">Item</th><th scope="col">ID</th></tr></thead>
+        <thead><tr><th scope="col" id="item-name">Item</th><th scope="col">ID</th><th scope="col">Actions</th></tr></thead>
         <tbody id="items"></tbody>
       </table>
       <nav aria-label="Inventory pages">
@@ -62,6 +62,17 @@
       <p id="compare-status" role="status"></p>
       <div id="snapshot-changes"></div>
     </section>
+    <dialog id="rename-dialog" aria-labelledby="rename-heading">
+      <h2 id="rename-heading">Rename item</h2>
+      <form id="rename-form">
+        <label for="rename-name">New name</label>
+        <input id="rename-name" maxlength="120" required>
+        <button id="rename-save" type="submit">Save name</button>
+        <button id="rename-cancel" type="button">Cancel</button>
+      </form>
+      <p id="rename-error" role="status"></p>
+    </dialog>
+    <p id="rename-status" role="status"></p>
   </main>
 </body>
 </html>
