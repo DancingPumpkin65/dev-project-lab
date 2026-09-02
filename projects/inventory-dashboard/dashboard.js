@@ -1,4 +1,5 @@
 import { verifySnapshot } from './snapshot.mjs'
+import { readView, writeView } from './view-state.mjs'
 
 const rows = document.querySelector('#items')
 const status = document.querySelector('#status')
@@ -20,9 +21,9 @@ const renameStatus = document.querySelector('#rename-status')
 let renameItem
 
 const pageSize = 25
-let query = ''
-let offset = 0
-let sortOrder = ''
+let { query, sortOrder, offset } = readView(location.search, pageSize)
+search.value = query
+sort.value = sortOrder
 let loading = false
 let refreshPending = false
 
@@ -40,9 +41,13 @@ async function loadInventory() {
       const response = await fetch('/api/v1/items?' + params)
       if (!response.ok) throw new Error('Inventory request failed')
       page = await response.json()
+      if (page.total === 0) offset = 0
       if (page.total === 0 || offset < page.total) break
       offset = Math.floor((page.total - 1) / pageSize) * pageSize
     }
+    const viewUrl = new URL(location.href)
+    viewUrl.search = writeView({ query, sortOrder, offset })
+    if (viewUrl.href !== location.href) history.replaceState(null, '', viewUrl)
     const { items, total } = page
     rows.replaceChildren(...items.map(item => {
       const row = document.createElement('tr')

@@ -15,7 +15,7 @@ Each project README lists its entry point, example output, tests and inspiration
 
 ## Inventory Dashboard
 
-Run npm start and open http://localhost:3000/dashboard/ to browse the inventory served by the item API. Search by name, choose a name sort order, or use Previous and Next to browse more items. Use Add item to create a record with a text code or a positive integer ID. Use a row’s Rename button to update the name while retaining the ID. Download a complete JSON snapshot from the Backup section on localhost or HTTPS. The dashboard checks the response digest before saving the file. Select a saved JSON snapshot and use Compare to see additions, removals, and renames without changing the live inventory.
+Run npm start and open http://localhost:3000/dashboard/ to browse the inventory served by the item API. Search by name, choose a name sort order, or use Previous and Next to browse more items. Copy the dashboard URL to share the current search, sort order, and page. Use Add item to create a record with a text code or a positive integer ID. Use a row’s Rename button to update the name while retaining the ID. Download a complete JSON snapshot from the Backup section on localhost or HTTPS. The dashboard checks the response digest before saving the file. Select a saved JSON snapshot and use Compare to see additions, removals, and renames without changing the live inventory.
 
 ## Legacy Docker API
 
