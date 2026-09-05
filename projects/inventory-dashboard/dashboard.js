@@ -149,11 +149,30 @@ const snapshotFile = document.querySelector('#snapshot-file')
 const compareButton = document.querySelector('#compare-button')
 const compareStatus = document.querySelector('#compare-status')
 const changes = document.querySelector('#snapshot-changes')
+const mergeSnapshot = document.querySelector('#merge-snapshot')
+let comparedFile
+
+function resetMerge() {
+  comparedFile = undefined
+  mergeSnapshot.hidden = mergeSnapshot.disabled = true
+}
+
+async function sendSnapshot(action, file) {
+  const response = await fetch('/api/v1/inventory/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: file
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || 'Unable to process this snapshot.')
+  return result
+}
 
 compareForm.addEventListener('submit', async event => {
   event.preventDefault()
   const file = snapshotFile.files[0]
   if (!file || compareButton.disabled) return
+  resetMerge()
   changes.replaceChildren()
   if (file.size > 100 * 1024) {
     compareStatus.textContent = 'Choose an inventory snapshot no larger than 100 KB.'
@@ -162,13 +181,11 @@ compareForm.addEventListener('submit', async event => {
   snapshotFile.disabled = compareButton.disabled = true
   compareStatus.textContent = 'Comparing snapshot…'
   try {
-    const response = await fetch('/api/v1/inventory/compare', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: file
-    })
-    const result = await response.json()
-    if (!response.ok) throw new Error(result.error || 'Unable to compare this snapshot.')
+    const result = await sendSnapshot('compare', file)
+    if (result.added.length && !result.changed.length) {
+      comparedFile = file
+      mergeSnapshot.hidden = mergeSnapshot.disabled = false
+    }
     compareStatus.textContent = result.equal ? 'This snapshot matches the live inventory.'
       : `${result.added.length} to add, ${result.removed.length} to remove, ${result.changed.length} to rename.`
     const groups = [
@@ -196,8 +213,28 @@ compareForm.addEventListener('submit', async event => {
 })
 
 snapshotFile.addEventListener('change', () => {
+  resetMerge()
   changes.replaceChildren()
   compareStatus.textContent = ''
+})
+
+mergeSnapshot.addEventListener('click', async () => {
+  if (mergeSnapshot.disabled || !comparedFile || snapshotFile.files[0] !== comparedFile) return
+  const file = comparedFile
+  resetMerge()
+  snapshotFile.disabled = compareButton.disabled = true
+  changes.replaceChildren()
+  compareStatus.textContent = 'Adding missing items…'
+  try {
+    const result = await sendSnapshot('merge', file)
+    compareStatus.textContent = `Added ${result.added} items. ${result.unchanged} snapshot items were already present.`
+    if (loading) refreshPending = true
+    else loadInventory()
+  } catch (error) {
+    compareStatus.textContent = (error.message || 'Unable to add missing items.') + ' Compare the backup again to retry.'
+  } finally {
+    snapshotFile.disabled = compareButton.disabled = false
+  }
 })
 
 const createForm = document.querySelector('#create-form')
