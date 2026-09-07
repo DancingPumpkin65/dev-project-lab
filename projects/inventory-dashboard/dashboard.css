@@ -7,6 +7,7 @@
 body { margin: 0; }
 main { max-width: 64rem; margin: auto; padding: clamp(1rem, 5vw, 4rem); }
 .snapshot { margin-top: 1rem; }
+.snapshot a { display: inline-block; margin-inline-start: .75rem; color: #324d8d; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 h1 { font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.06em; }
 h2 { margin: 0; }

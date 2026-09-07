@@ -34,6 +34,20 @@ router.get('/export', (req, res) => {
     res.attachment('inventory.json').set('Content-Digest', `sha-256=:${digest}:`).send(content);
 });
 
+function csvCell(value) {
+    let text = String(value);
+    if (typeof value === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+}
+
+router.get('/export.csv', (req, res) => {
+    const rows = itemModel.getAllItems().map(({ id, name }) => [csvCell(id), csvCell(name)].join(','));
+    const content = Buffer.from(['id,name', ...rows, ''].join('\r\n'), 'utf8');
+    const digest = createHash('sha256').update(content).digest('base64');
+    res.attachment('inventory.csv').set('Content-Type', 'text/csv; charset=utf-8');
+    return res.set('Content-Digest', `sha-256=:${digest}:`).send(content);
+});
+
 router.post('/preview', (req, res) => {
     const snapshot = inspectSnapshot(req.body);
     if (!snapshot.items) return res.status(400).json(snapshot);

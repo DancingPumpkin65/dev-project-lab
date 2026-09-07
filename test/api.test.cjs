@@ -138,6 +138,18 @@ for (const entry of ['app.js', 'index.js']) {
         assert.deepEqual(JSON.parse(contents.toString('utf8')), [
             { id: 1, name: 'Item 1' }, { id: 2, name: 'Item 2' }, seed, { id: 9, name: 'Clips' }
         ]);
+        await request('/api/v1/items', 'POST', { id: 'spreadsheet', name: '=SUM("x,y")' }, 201);
+        const sheet = await fetch(`http://127.0.0.1:${port}/api/v1/inventory/export.csv`, {
+            signal: AbortSignal.timeout(3000)
+        });
+        assert.equal(sheet.status, 200);
+        assert.match(sheet.headers.get('content-type'), /^text\/csv/);
+        assert.equal(sheet.headers.get('content-disposition'), 'attachment; filename="inventory.csv"');
+        const csv = await sheet.text();
+        assert.ok(csv.startsWith('id,name\r\n"1","Item 1"\r\n'));
+        assert.ok(csv.includes(`"spreadsheet","'=SUM(""x,y"")"\r\n`));
+        assert.equal(sheet.headers.get('content-digest'), `sha-256=:${createHash('sha256').update(csv).digest('base64')}:`);
+        await request('/api/v1/items/spreadsheet', 'DELETE', undefined, 204);
         const preview = '/api/v1/inventory/preview';
         for (const [body, status, message] of [
             ['{', 400, 'Malformed JSON body'],
