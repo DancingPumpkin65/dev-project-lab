@@ -48,6 +48,17 @@
         <button id="create-button" type="submit">Add item</button>
       </form>
       <p id="create-status" role="status"></p>
+      <details>
+        <summary>Add several items</summary>
+        <form id="bulk-form">
+          <label for="bulk-items">JSON array of items</label>
+          <textarea id="bulk-items" rows="5" required maxlength="102400" spellcheck="false"
+            aria-describedby="bulk-example"></textarea>
+          <p id="bulk-example"><code>[{"id":"paper-a4","name":"A4 paper"}]</code></p>
+          <button id="bulk-submit" type="submit">Add batch</button>
+        </form>
+        <p id="bulk-status" role="status"></p>
+      </details>
     </section>
     <section class="snapshot" aria-labelledby="snapshot-heading">
       <h2 id="snapshot-heading">Backup</h2>

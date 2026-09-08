@@ -67,6 +67,7 @@ for (const entry of ['app.js', 'index.js']) {
         assert.match(dashboardHtml, /id="snapshot-file"/);
         assert.match(dashboardHtml, /id="merge-snapshot" hidden disabled/);
         assert.match(dashboardHtml, /id="create-form"/);
+        assert.match(dashboardHtml, /id="bulk-items"/);
         assert.match(dashboardHtml, /<dialog id="rename-dialog"/);
         const snapshotModule = await fetch(`http://127.0.0.1:${port}/dashboard/snapshot.mjs`);
         assert.equal(snapshotModule.status, 200);

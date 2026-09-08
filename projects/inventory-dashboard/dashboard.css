@@ -26,4 +26,6 @@ dialog::backdrop { background: #20263880; }
 form { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1rem; }
 form label { flex-basis: 100%; }
 input, select { min-width: 0; flex: 1 1 12rem; padding: .65rem; border: 1px solid #7687a5; border-radius: .5rem; font: inherit; }
+#bulk-items { box-sizing: border-box; width: 100%; resize: vertical; padding: .65rem; border: 1px solid #7687a5; border-radius: .5rem; }
+#bulk-example { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
 nav { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }

@@ -310,3 +310,47 @@ renameForm.addEventListener('submit', async event => {
     for (const control of controls) control.disabled = false
   }
 })
+
+const bulkForm = document.querySelector('#bulk-form')
+const bulkInput = document.querySelector('#bulk-items')
+const bulkStatus = document.querySelector('#bulk-status')
+const bulkSubmit = document.querySelector('#bulk-submit')
+
+bulkForm.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (bulkSubmit.disabled) return
+  let items
+  try {
+    items = JSON.parse(bulkInput.value)
+  } catch {
+    bulkStatus.textContent = 'Enter valid JSON.'
+    return
+  }
+  if (!Array.isArray(items) || items.length < 1 || items.length > 100) {
+    bulkStatus.textContent = 'Enter an array of 1 to 100 items.'
+    return
+  }
+  bulkSubmit.disabled = bulkInput.disabled = true
+  bulkStatus.textContent = 'Adding items…'
+  try {
+    const response = await fetch('/api/v1/items/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(items)
+    })
+    const result = await response.json()
+    if (!response.ok) {
+      const where = result.item !== undefined ? ` (item ${result.item})`
+        : result.id !== undefined ? ` (ID ${result.id})` : ''
+      throw new Error((result.error || 'Unable to add items.') + where)
+    }
+    bulkForm.reset()
+    bulkStatus.textContent = `Added ${result.items.length} items.`
+    if (loading) refreshPending = true
+    else loadInventory()
+  } catch (error) {
+    bulkStatus.textContent = error.message || 'Unable to add items.'
+  } finally {
+    bulkSubmit.disabled = bulkInput.disabled = false
+  }
+})
