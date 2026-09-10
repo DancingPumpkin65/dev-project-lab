@@ -9,6 +9,7 @@ app.use('/dashboard', express.static(join(__dirname, 'projects', 'inventory-dash
 app.use('/', itemRoutes);
 app.use('/api/v1/items', require('./routes/v1Items'));
 app.use('/api/v1/inventory', inventoryRoutes);
+app.use('/api/v1/bookings', require('./routes/bookings'));
 
 app.use('/api/v1', (error, req, res, next) => {
     const messages = {

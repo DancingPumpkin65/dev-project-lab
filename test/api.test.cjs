@@ -78,6 +78,22 @@ for (const entry of ['app.js', 'index.js']) {
         const script = await fetch(`http://127.0.0.1:${port}/dashboard/dashboard.js`)
         assert.equal(script.status, 200);
         assert.match(await script.text(), /\/api\/v1\/items/);
+        const bookingReport = '/api/v1/bookings/report';
+        const bookings = [
+            { id: 'first', start: '2026-09-10T09:00Z', end: '2026-09-10T10:00Z' },
+            { id: 'second', start: '2026-09-10T09:30Z', end: '2026-09-10T10:30Z' }
+        ];
+        assert.deepEqual((await request(bookingReport, 'POST', { bookings })).conflicts, [
+            { ids: ['first', 'second'], resource: null, start: '2026-09-10T09:30Z',
+                end: '2026-09-10T10:00Z', minutes: 30 }
+        ]);
+        assert.deepEqual(await request(bookingReport, 'POST', {
+            bookings, from: '2026-09-10T09:00Z', until: '2026-09-10T11:00Z'
+        }), { open: [{ start: '2026-09-10T10:30Z', end: '2026-09-10T11:00Z' }] });
+        assert.match((await request(bookingReport, 'POST', { bookings, from: '2026-09-10T09:00Z' }, 400)).error, /bounds/);
+        assert.match((await request(bookingReport, 'POST', { bookings: [null] }, 400)).error, /Booking 1/);
+        assert.match((await request(bookingReport, 'POST', { bookings: Array(201).fill(null) }, 400)).error, /at most 200/);
+
         assert.equal((await request('/')).body.length, 2);
         assert.deepEqual(await request('/api/v1/inventory/readiness'), { ready: true });
         assert.deepEqual(await request('/api/v1/items?limit=1&offset=1'), {
