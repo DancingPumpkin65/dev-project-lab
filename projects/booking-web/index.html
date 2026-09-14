@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking Check</title>
+  <link rel="stylesheet" href="/bookings/booking.css">
+  <script src="/bookings/booking.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><h1>Booking Check</h1><p>Check shared-resource bookings for overlaps or find open time.</p></header>
+    <form id="booking-form">
+      <section aria-labelledby="booking-heading">
+        <h2 id="booking-heading">Bookings</h2>
+        <div id="bookings"></div>
+        <button type="button" id="add-booking">Add booking</button>
+        <p id="time-format">Use a timestamp like <code>2026-09-14T09:00Z</code> or add an offset such as <code>+01:00</code>.</p>
+      </section>
+      <section aria-labelledby="report-heading">
+        <h2 id="report-heading">Report</h2>
+        <label for="mode">Report type</label>
+        <select id="mode">
+          <option value="conflicts">Conflicts</option>
+          <option value="open">Open time</option>
+        </select>
+        <fieldset id="window" hidden disabled>
+          <legend>Availability window</legend>
+          <label>From <input name="from" required maxlength="22" aria-describedby="time-format"></label>
+          <label>Until <input name="until" required maxlength="22" aria-describedby="time-format"></label>
+        </fieldset>
+        <button type="submit" id="run-report">Run report</button>
+      </section>
+    </form>
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading">Results</h2>
+      <p id="status" role="status"></p>
+      <ul id="results"></ul>
+    </section>
+  </main>
+  <template id="booking-row">
+    <fieldset class="booking">
+      <legend>Booking</legend>
+      <label>ID <input name="id" required maxlength="120"></label>
+      <label>Resource <input name="resource" maxlength="120"></label>
+      <label>Start <input name="start" required maxlength="22" aria-describedby="time-format"></label>
+      <label>End <input name="end" required maxlength="22" aria-describedby="time-format"></label>
+      <button type="button" class="remove">Remove booking</button>
+    </fieldset>
+  </template>
+</body>
+</html>

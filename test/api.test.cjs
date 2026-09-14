@@ -78,6 +78,12 @@ for (const entry of ['app.js', 'index.js']) {
         const script = await fetch(`http://127.0.0.1:${port}/dashboard/dashboard.js`)
         assert.equal(script.status, 200);
         assert.match(await script.text(), /\/api\/v1\/items/);
+        const bookingPage = await fetch(`http://127.0.0.1:${port}/bookings/`);
+        assert.equal(bookingPage.status, 200);
+        assert.match(await bookingPage.text(), /id="booking-form"/);
+        const bookingScript = await fetch(`http://127.0.0.1:${port}/bookings/booking.js`);
+        assert.equal(bookingScript.status, 200);
+        assert.match(await bookingScript.text(), /\/api\/v1\/bookings\/report/);
         const bookingReport = '/api/v1/bookings/report';
         const bookings = [
             { id: 'first', start: '2026-09-10T09:00Z', end: '2026-09-10T10:00Z' },
