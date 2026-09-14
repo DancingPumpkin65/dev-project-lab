@@ -19,7 +19,7 @@ Run npm start and open http://localhost:3000/dashboard/ to browse the inventory 
 
 ## Booking Check
 
-Open `/bookings/` after starting the app to enter reservations and check overlaps or find open time. The page uses the Booking Check API.
+Open `/bookings/` after starting the app to enter reservations and check overlaps or find open time. Load a saved JSON booking array to populate the form, or enter bookings manually. The page uses the Booking Check API.
 
 ## Booking Check API
 

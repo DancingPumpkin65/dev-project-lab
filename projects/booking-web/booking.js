@@ -6,15 +6,18 @@ const mode = document.querySelector('#mode')
 const availability = document.querySelector('#window')
 const status = document.querySelector('#status')
 const results = document.querySelector('#results')
+const fileInput = document.querySelector('#booking-file')
+const fileStatus = document.querySelector('#file-status')
 const submit = document.querySelector('#run-report')
 
-function addBooking(focus = true) {
+function addBooking(focus = true, booking = {}) {
   const row = template.content.firstElementChild.cloneNode(true)
   row.querySelector('.remove').addEventListener('click', () => {
     row.remove()
     add.disabled = false
     add.focus()
   })
+  for (const input of row.querySelectorAll('input')) input.value = booking[input.name] ?? ''
   rows.append(row)
   add.disabled = rows.children.length >= 200
   if (focus) row.querySelector('[name=id]').focus()
@@ -37,7 +40,10 @@ form.addEventListener('submit', async event => {
     }
     return booking
   })
-  const windowFields = mode.value === 'open' ? Object.fromEntries(new FormData(form)) : {}
+  const windowFields = mode.value === 'open' ? {
+    from: availability.querySelector('[name=from]').value.trim(),
+    until: availability.querySelector('[name=until]').value.trim()
+  } : {}
   submit.disabled = true
   status.textContent = 'Checking bookings…'
   results.replaceChildren()
@@ -63,6 +69,31 @@ form.addEventListener('submit', async event => {
     status.textContent = error.message || 'Unable to check bookings.'
   } finally {
     submit.disabled = false
+  }
+})
+
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files[0]
+  if (!file) return
+  try {
+    if (file.size > 100 * 1024) throw new Error('Choose a JSON file no larger than 100 KB.')
+    const bookings = JSON.parse((await file.text()).replace(/^\uFEFF/, ''))
+    if (fileInput.files[0] !== file) return
+    const fields = { id: 120, resource: 120, start: 22, end: 22 }
+    if (!Array.isArray(bookings) || bookings.length > 200 || bookings.some(booking =>
+      !booking || Object.entries(fields).some(([key, max]) =>
+        (key !== 'resource' || booking[key] !== undefined) &&
+        (typeof booking[key] !== 'string' || !booking[key].trim() || booking[key].length > max)))) {
+      throw new Error('Choose a JSON array of up to 200 bookings with text IDs, start times, and end times.')
+    }
+    rows.replaceChildren()
+    add.disabled = false
+    for (const booking of bookings) addBooking(false, booking)
+    results.replaceChildren()
+    status.textContent = ''
+    fileStatus.textContent = `Loaded ${bookings.length} booking(s).`
+  } catch (error) {
+    if (fileInput.files[0] === file) fileStatus.textContent = error.message
   }
 })
 

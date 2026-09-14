@@ -80,7 +80,9 @@ for (const entry of ['app.js', 'index.js']) {
         assert.match(await script.text(), /\/api\/v1\/items/);
         const bookingPage = await fetch(`http://127.0.0.1:${port}/bookings/`);
         assert.equal(bookingPage.status, 200);
-        assert.match(await bookingPage.text(), /id="booking-form"/);
+        const bookingHtml = await bookingPage.text();
+        assert.match(bookingHtml, /id="booking-form"/);
+        assert.match(bookingHtml, /id="booking-file"/);
         const bookingScript = await fetch(`http://127.0.0.1:${port}/bookings/booking.js`);
         assert.equal(bookingScript.status, 200);
         assert.match(await bookingScript.text(), /\/api\/v1\/bookings\/report/);
