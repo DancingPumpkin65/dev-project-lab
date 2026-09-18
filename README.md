@@ -1,1 +1,37 @@
-# DOCKER
+# Dev Project Lab
+
+Three original projects were built for this exercise. The exercise commit dates are simulated in the Africa/Casablanca time zone.
+
+| Project | What it does |
+| --- | --- |
+| [Unit Converter](projects/unit-converter/) | Converts length, mass and time between supported units. |
+| [Task Ledger](projects/task-ledger/) | Stores and completes tasks in a local SQLite database. |
+| [JSON Lines Inspector](projects/jsonl-inspector/) | Counts records, field presence and field types in JSON Lines files. |
+
+Each project README lists its entry point, example output, tests and inspiration. The three new tools use Node.js 24 or newer and require no package installation. For the entire suite, run `npm ci` and `npm test` from the repository root.
+
+## Legacy Docker API
+
+To run the existing item API locally with Node.js 24 or newer:
+
+```sh
+npm ci
+npm start
+```
+
+To run it in Docker:
+
+```sh
+docker build -t dev-project-lab-api .
+docker run --rm -p 127.0.0.1:3000:3000 dev-project-lab-api
+```
+
+With either launch method, open another terminal to exercise the routes:
+
+```sh
+curl http://localhost:3000/
+curl -X PUT -H 'Content-Type: application/json' --data '{"id":3,"name":"Third"}' http://localhost:3000/addItems
+curl -X DELETE http://localhost:3000/deleteItem/3
+```
+
+The first call lists the two seed items on a fresh start. The next calls add and delete item 3. The API reports operation outcomes in the JSON `statuscode` field. Deleting an absent ID reports `404` there. The list resets on restart. Run `node --test test/api.test.cjs` to check both API entry points.
