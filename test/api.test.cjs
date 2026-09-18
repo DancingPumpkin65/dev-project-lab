@@ -1,0 +1,50 @@
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { createInterface } = require('node:readline');
+const { join } = require('node:path');
+const test = require('node:test');
+
+for (const entry of ['app.js', 'index.js']) {
+    test(`${entry} serves the item API`, { timeout: 10000 }, async t => {
+        const server = spawn(process.execPath, [join(__dirname, '..', entry)], {
+            env: { ...process.env, PORT: '0' },
+            stdio: ['ignore', 'pipe', 'inherit']
+        });
+        const closed = once(server, 'close');
+        t.after(async () => {
+            server.kill();
+            await closed;
+        });
+
+        const lines = createInterface({ input: server.stdout });
+        const [message] = await Promise.race([
+            once(lines, 'line'),
+            closed.then(() => { throw new Error('API exited before starting'); })
+        ]);
+        const port = message.match(/port (\d+)$/)[1];
+
+        async function request(path, method = 'GET', body) {
+            const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+                method,
+                headers: body ? { 'content-type': 'application/json' } : {},
+                body: body && JSON.stringify(body),
+                signal: AbortSignal.timeout(3000)
+            });
+            assert.equal(response.status, 200);
+            return response.json();
+        }
+
+        assert.equal((await request('/')).body.length, 2);
+        assert.equal((await request('/addItems', 'PUT', { id: 3 })).statuscode, 400);
+        assert.equal((await request('/addItems', 'PUT', { id: 3, name: 'Third' })).statuscode, 202);
+        assert.equal((await request('/addItems', 'PUT', { id: '3', name: 'Duplicate' })).statuscode, 401);
+        const removed = await request('/deleteItem/3', 'DELETE');
+        assert.equal(removed.statuscode, 204);
+        assert.deepEqual(removed.body.map(item => item.id), [1, 2]);
+        assert.equal((await request('/deleteItem/3', 'DELETE')).statuscode, 404);
+        assert.equal((await request('/deleteItem/1', 'DELETE')).statuscode, 204);
+        assert.equal((await request('/deleteItem/2', 'DELETE')).statuscode, 204);
+        assert.equal((await request('/deleteItem/2', 'DELETE')).statuscode, 404);
+    });
+}

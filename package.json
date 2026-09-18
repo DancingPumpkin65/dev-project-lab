@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/api.test.cjs \"projects/**/*.test.mjs\"",
     "start": "node app.js"
   },
   "keywords": [],
@@ -15,6 +15,4 @@
     "nodeman": "^1.1.2",
     "nodemon": "^3.1.7"
   }
-  
 }
-

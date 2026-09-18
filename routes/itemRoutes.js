@@ -1,11 +1,9 @@
-// routes/itemRoutes.js
 const express = require('express');
-const router = express.Router();
 const itemController = require('../controllers/itemController');
 
-// Define routes and link to controller
-router.get('/', (req, res) => {
-    res.render('index', req.query);
-});
+const router = express.Router();
+router.get('/', itemController.getItems);
+router.put('/addItems', itemController.addItem);
+router.delete('/deleteItem/:id', itemController.deleteItem);
 
 module.exports = router;

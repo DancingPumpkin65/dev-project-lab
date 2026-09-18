@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!app.js
+!index.js
+!routes/
+!routes/**
+!controllers/
+!controllers/**
+!models/
+!models/**

@@ -1,14 +1,16 @@
-// app.js
 const express = require('express');
-const bodyParser = require('body-parser');
 const itemRoutes = require('./routes/itemRoutes');
 
 const app = express();
-const port = 3000;
-
-app.
-
-app.use(bodyParser.json());
+app.use(express.json());
 app.use('/', itemRoutes);
 
-app.listen(port, () => console.log(`App listening on port ${port}!`));
+function start() {
+    const server = app.listen(process.env.PORT ?? 3000, () => {
+        console.log(`App listening on port ${server.address().port}`);
+    });
+}
+
+if (require.main === module) start();
+
+module.exports = { start };

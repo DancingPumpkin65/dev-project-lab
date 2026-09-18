@@ -1,41 +1,27 @@
-// controllers/itemController.js
 const itemModel = require('../models/itemModel');
 
-// Define response maps
-const returner = { statuscode: 201, message: 'successful', body: itemModel.getAllItems() };
-const putRp = { statuscode: 202, message: 'successfully created', body: itemModel.getAllItems() };
-const delRp = { statuscode: 204, message: 'successfully deleted', body: itemModel.getAllItems() };
-const delRpIdNotFound = { statuscode: 404, message: 'id not found', body: itemModel.getAllItems() };
-const usedId = { statuscode: 401, message: 'used id', body: itemModel.getAllItems() };
+function respond(res, statuscode, message) {
+    return res.json({ statuscode, message, body: itemModel.getAllItems() });
+}
 
-// Controller functions
-const getItems = (req, res) => {
-    res.json(returner);
-};
+function getItems(req, res) {
+    return respond(res, 201, 'successful');
+}
 
-const addItem = (req, res) => {
-    const { id, name } = req.body;
-
-    if (itemModel.itemExists(id)) {
-        res.json(usedId);
-    } else {
-        itemModel.addItem(id, name);
-        res.json(putRp);
+function addItem(req, res) {
+    const { id, name } = req.body ?? {};
+    if (!(typeof id === 'string' && id.trim() || Number.isFinite(id)) ||
+        typeof name !== 'string' || !name.trim()) {
+        return respond(res, 400, 'id and name are required');
     }
-};
+    if (itemModel.itemExists(id)) return respond(res, 401, 'used id');
+    itemModel.addItem(id, name);
+    return respond(res, 202, 'successfully created');
+}
 
-const deleteItem = (req, res) => {
-    const { id } = req.params;
+function deleteItem(req, res) {
+    if (!itemModel.deleteItem(req.params.id)) return respond(res, 404, 'id not found');
+    return respond(res, 204, 'successfully deleted');
+}
 
-    if (itemModel.deleteItem(id)) {
-        res.json(delRp);
-    } else {
-        res.json(delRpIdNotFound);
-    }
-};
-
-module.exports = {
-    getItems,
-    addItem,
-    deleteItem
-};
+module.exports = { getItems, addItem, deleteItem };
