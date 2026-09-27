@@ -3,12 +3,19 @@ const express = require('express');
 const router = express.Router();
 
 router.post('/report', async (req, res, next) => {
-    const { bookings, from, until } = req.body ?? {};
+    const { bookings, from, until, resource, minMinutes, bufferMinutes } = req.body ?? {};
     if (!Array.isArray(bookings) || bookings.length > 200) {
         return res.status(400).json({ error: 'Provide a bookings array of at most 200 entries' });
     }
     if ((from === undefined) !== (until === undefined)) {
         return res.status(400).json({ error: 'Provide both window bounds or neither' });
+    }
+
+    if (resource !== undefined && (typeof resource !== 'string' || !resource.trim() || resource.length > 120)) {
+        return res.status(400).json({ error: 'Provide a nonblank resource name up to 120 characters' });
+    }
+    if (from === undefined && (minMinutes !== undefined || bufferMinutes !== undefined)) {
+        return res.status(400).json({ error: 'Duration and buffer options require a window' });
     }
 
     let bookingCheck;
@@ -18,8 +25,8 @@ router.post('/report', async (req, res, next) => {
         return next(error);
     }
     try {
-        if (from === undefined) return res.json({ conflicts: bookingCheck.findConflicts(bookings, { details: true }) });
-        return res.json({ open: bookingCheck.findOpenTimes(bookings, from, until) });
+        if (from === undefined) return res.json({ conflicts: bookingCheck.findConflicts(bookings, { details: true, resource }) });
+        return res.json({ open: bookingCheck.findOpenTimes(bookings, from, until, { resource, minMinutes, bufferMinutes }) });
     } catch (error) {
         return res.status(400).json({ error: error.message });
     }

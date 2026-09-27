@@ -100,6 +100,13 @@ for (const entry of ['app.js', 'index.js']) {
         }), { open: [{ start: '2026-09-10T10:30Z', end: '2026-09-10T11:00Z' }] });
         assert.match((await request(bookingReport, 'POST', { bookings, from: '2026-09-10T09:00Z' }, 400)).error, /bounds/);
         assert.match((await request(bookingReport, 'POST', { bookings: [null] }, 400)).error, /Booking 1/);
+        const namedBookings = bookings.map((booking, index) => ({ ...booking, resource: index ? 'Desk' : 'Studio' }));
+        const window = { from: '2026-09-10T09:00Z', until: '2026-09-10T11:00Z' };
+        assert.deepEqual(await request(bookingReport, 'POST', {
+            bookings: namedBookings, ...window, resource: 'Studio', minMinutes: 40, bufferMinutes: 15
+        }), { open: [{ start: '2026-09-10T10:15Z', end: '2026-09-10T11:00Z' }] });
+        assert.match((await request(bookingReport, 'POST', { bookings, minMinutes: 30 }, 400)).error, /require a window/);
+        assert.match((await request(bookingReport, 'POST', { bookings, ...window, bufferMinutes: -1 }, 400)).error, /nonnegative/);
         assert.match((await request(bookingReport, 'POST', { bookings: Array(201).fill(null) }, 400)).error, /at most 200/);
 
         assert.equal((await request('/')).body.length, 2);

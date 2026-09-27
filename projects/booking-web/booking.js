@@ -4,6 +4,7 @@ const template = document.querySelector('#booking-row')
 const add = document.querySelector('#add-booking')
 const mode = document.querySelector('#mode')
 const availability = document.querySelector('#window')
+const resourceFilter = document.querySelector('#report-resource')
 const status = document.querySelector('#status')
 const results = document.querySelector('#results')
 const fileInput = document.querySelector('#booking-file')
@@ -40,10 +41,16 @@ form.addEventListener('submit', async event => {
     }
     return booking
   })
-  const windowFields = mode.value === 'open' ? {
-    from: availability.querySelector('[name=from]').value.trim(),
-    until: availability.querySelector('[name=until]').value.trim()
-  } : {}
+  const resource = resourceFilter.value.trim()
+  const filters = resource ? { resource } : {}
+  if (mode.value === 'open') {
+    filters.from = availability.querySelector('[name=from]').value.trim()
+    filters.until = availability.querySelector('[name=until]').value.trim()
+    const minimum = availability.querySelector('[name=minimum]').value
+    const buffer = availability.querySelector('[name=buffer]').value
+    if (minimum !== '') filters.minMinutes = Number(minimum)
+    if (buffer !== '') filters.bufferMinutes = Number(buffer)
+  }
   submit.disabled = true
   status.textContent = 'Checking bookings…'
   results.replaceChildren()
@@ -51,7 +58,7 @@ form.addEventListener('submit', async event => {
     const response = await fetch('/api/v1/bookings/report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bookings, ...windowFields })
+      body: JSON.stringify({ bookings, ...filters })
     })
     const report = await response.json()
     if (!response.ok) throw new Error(report.error || 'Unable to check bookings.')
