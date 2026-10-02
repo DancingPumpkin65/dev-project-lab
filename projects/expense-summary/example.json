@@ -1,0 +1,5 @@
+[
+  { "category": "Food", "amount": "4.75" },
+  { "category": "Transit", "amount": "2.00" },
+  { "category": "Food", "amount": "-1.50" }
+]
