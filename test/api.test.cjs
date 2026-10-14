@@ -83,6 +83,7 @@ for (const entry of ['app.js', 'index.js']) {
         const bookingHtml = await bookingPage.text();
         assert.match(bookingHtml, /id="booking-form"/);
         assert.match(bookingHtml, /id="booking-file"/);
+        assert.match(bookingHtml, /id="save-bookings"/);
         const bookingScript = await fetch(`http://127.0.0.1:${port}/bookings/booking.js`);
         assert.equal(bookingScript.status, 200);
         assert.match(await bookingScript.text(), /\/api\/v1\/bookings\/report/);
@@ -91,6 +92,11 @@ for (const entry of ['app.js', 'index.js']) {
             { id: 'first', start: '2026-09-10T09:00Z', end: '2026-09-10T10:00Z' },
             { id: 'second', start: '2026-09-10T09:30Z', end: '2026-09-10T10:30Z' }
         ];
+        const bookingExport = '/api/v1/bookings/export';
+        assert.deepEqual(await request(bookingExport, 'POST', {
+            bookings: [bookings[1], { ...bookings[0], start: '2026-09-10T10:00+01:00' }]
+        }), bookings);
+        assert.match((await request(bookingExport, 'POST', { bookings: [bookings[0], bookings[0]] }, 400)).error, /Duplicate/);
         assert.deepEqual((await request(bookingReport, 'POST', { bookings })).conflicts, [
             { ids: ['first', 'second'], resource: null, start: '2026-09-10T09:30Z',
                 end: '2026-09-10T10:00Z', minutes: 30 }

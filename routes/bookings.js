@@ -32,4 +32,23 @@ router.post('/report', async (req, res, next) => {
     }
 });
 
+router.post('/export', async (req, res, next) => {
+    const { bookings } = req.body ?? {};
+    if (!Array.isArray(bookings) || bookings.length > 200) {
+        return res.status(400).json({ error: 'Provide a bookings array of at most 200 entries' });
+    }
+    let normalizeSchedule;
+    try {
+        ({ normalizeSchedule } = await import('../projects/booking-check/check.mjs'));
+    } catch (error) {
+        return next(error);
+    }
+    try {
+        const normalized = normalizeSchedule(bookings);
+        return res.attachment('bookings.json').json(normalized);
+    } catch (error) {
+        return res.status(400).json({ error: error.message });
+    }
+});
+
 module.exports = router;

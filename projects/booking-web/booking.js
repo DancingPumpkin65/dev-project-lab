@@ -9,6 +9,8 @@ const status = document.querySelector('#status')
 const results = document.querySelector('#results')
 const fileInput = document.querySelector('#booking-file')
 const fileStatus = document.querySelector('#file-status')
+const save = document.querySelector('#save-bookings')
+const saveStatus = document.querySelector('#save-status')
 const submit = document.querySelector('#run-report')
 
 function addBooking(focus = true, booking = {}) {
@@ -31,16 +33,20 @@ function updateMode() {
 add.addEventListener('click', () => addBooking())
 mode.addEventListener('change', updateMode)
 
-form.addEventListener('submit', async event => {
-  event.preventDefault()
-  if (submit.disabled) return
-  const bookings = [...rows.children].map(row => {
+function readBookings() {
+  return [...rows.children].map(row => {
     const booking = {}
     for (const input of row.querySelectorAll('input')) {
       if (input.name !== 'resource' || input.value.trim()) booking[input.name] = input.value.trim()
     }
     return booking
   })
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (submit.disabled) return
+  const bookings = readBookings()
   const resource = resourceFilter.value.trim()
   const filters = resource ? { resource } : {}
   if (mode.value === 'open') {
@@ -76,6 +82,31 @@ form.addEventListener('submit', async event => {
     status.textContent = error.message || 'Unable to check bookings.'
   } finally {
     submit.disabled = false
+  }
+})
+
+save.addEventListener('click', async () => {
+  if (save.disabled) return
+  save.disabled = true
+  saveStatus.textContent = 'Preparing bookings…'
+  try {
+    const response = await fetch('/api/v1/bookings/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookings: readBookings() })
+    })
+    if (!response.ok) throw new Error((await response.json()).error || 'Unable to save bookings.')
+    const url = URL.createObjectURL(await response.blob())
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'bookings.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+    saveStatus.textContent = 'Booking download started.'
+  } catch (error) {
+    saveStatus.textContent = error.message
+  } finally {
+    save.disabled = false
   }
 })
 
