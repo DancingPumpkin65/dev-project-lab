@@ -29,13 +29,14 @@
         <select id="mode">
           <option value="conflicts">Conflicts</option>
           <option value="open">Open time</option>
+          <option value="slots">Suggested slots</option>
         </select>
         <label>Resource filter <input id="report-resource" maxlength="120"></label>
         <fieldset id="window" hidden disabled>
           <legend>Availability window</legend>
           <label>From <input name="from" required maxlength="22" aria-describedby="time-format"></label>
           <label>Until <input name="until" required maxlength="22" aria-describedby="time-format"></label>
-          <label>Minimum open minutes <input name="minimum" type="number" min="1" step="1" placeholder="1"></label>
+          <label><span id="duration-label">Minimum open minutes</span> <input name="minimum" type="number" min="1" step="1" placeholder="1"></label>
           <label>Turnaround minutes <input name="buffer" type="number" min="0" step="1" placeholder="0"></label>
         </fieldset>
         <button type="submit" id="run-report">Run report</button>

@@ -111,6 +111,13 @@ for (const entry of ['app.js', 'index.js']) {
         assert.deepEqual(await request(bookingReport, 'POST', {
             bookings: namedBookings, ...window, resource: 'Studio', minMinutes: 40, bufferMinutes: 15
         }), { open: [{ start: '2026-09-10T10:15Z', end: '2026-09-10T11:00Z' }] });
+        assert.deepEqual(await request(bookingReport, 'POST', {
+            bookings, ...window, slotMinutes: 15
+        }), { slots: [
+            { start: '2026-09-10T10:30Z', end: '2026-09-10T10:45Z' },
+            { start: '2026-09-10T10:45Z', end: '2026-09-10T11:00Z' }
+        ] });
+        assert.match((await request(bookingReport, 'POST', { bookings, ...window, minMinutes: 10, slotMinutes: 15 }, 400)).error, /Choose/);
         assert.match((await request(bookingReport, 'POST', { bookings, minMinutes: 30 }, 400)).error, /require a window/);
         assert.match((await request(bookingReport, 'POST', { bookings, ...window, bufferMinutes: -1 }, 400)).error, /nonnegative/);
         assert.match((await request(bookingReport, 'POST', { bookings: Array(201).fill(null) }, 400)).error, /at most 200/);

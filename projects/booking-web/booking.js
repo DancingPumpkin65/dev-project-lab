@@ -4,6 +4,8 @@ const template = document.querySelector('#booking-row')
 const add = document.querySelector('#add-booking')
 const mode = document.querySelector('#mode')
 const availability = document.querySelector('#window')
+const durationInput = availability.querySelector('[name=minimum]')
+const durationLabel = document.querySelector('#duration-label')
 const resourceFilter = document.querySelector('#report-resource')
 const status = document.querySelector('#status')
 const results = document.querySelector('#results')
@@ -27,7 +29,9 @@ function addBooking(focus = true, booking = {}) {
 }
 
 function updateMode() {
-  availability.hidden = availability.disabled = mode.value !== 'open'
+  availability.hidden = availability.disabled = mode.value === 'conflicts'
+  durationInput.required = mode.value === 'slots'
+  durationLabel.textContent = durationInput.required ? 'Slot duration (minutes)' : 'Minimum open minutes'
 }
 
 add.addEventListener('click', () => addBooking())
@@ -49,12 +53,12 @@ form.addEventListener('submit', async event => {
   const bookings = readBookings()
   const resource = resourceFilter.value.trim()
   const filters = resource ? { resource } : {}
-  if (mode.value === 'open') {
+  if (mode.value !== 'conflicts') {
     filters.from = availability.querySelector('[name=from]').value.trim()
     filters.until = availability.querySelector('[name=until]').value.trim()
-    const minimum = availability.querySelector('[name=minimum]').value
+    const minimum = durationInput.value
     const buffer = availability.querySelector('[name=buffer]').value
-    if (minimum !== '') filters.minMinutes = Number(minimum)
+    if (minimum !== '') filters[mode.value === 'slots' ? 'slotMinutes' : 'minMinutes'] = Number(minimum)
     if (buffer !== '') filters.bufferMinutes = Number(buffer)
   }
   submit.disabled = true
@@ -68,10 +72,11 @@ form.addEventListener('submit', async event => {
     })
     const report = await response.json()
     if (!response.ok) throw new Error(report.error || 'Unable to check bookings.')
-    const entries = report.conflicts ?? report.open
+    const entries = report.conflicts ?? report.slots ?? report.open
     status.textContent = report.conflicts
       ? (entries.length ? `${entries.length} conflict(s).` : 'No overlaps found.')
-      : (entries.length ? `${entries.length} open interval(s).` : 'No open time in this window.')
+      : report.slots ? (entries.length ? `${entries.length} suggested slot(s).` : 'No slots fit that duration.')
+        : (entries.length ? `${entries.length} open interval(s).` : 'No open time in this window.')
     for (const entry of entries) {
       const item = document.createElement('li')
       const bookingNames = entry.ids ? `${entry.ids.join(' and ')}${entry.resource ? ` (${entry.resource})` : ''} · ` : ''
