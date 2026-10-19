@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 
 router.post('/report', async (req, res, next) => {
-    const { bookings, from, until, resource, minMinutes, bufferMinutes, slotMinutes } = req.body ?? {};
+    const { bookings, from, until, resource, minMinutes, bufferMinutes, slotMinutes, utilization } = req.body ?? {};
     if (!Array.isArray(bookings) || bookings.length > 200) {
         return res.status(400).json({ error: 'Provide a bookings array of at most 200 entries' });
     }
@@ -14,10 +14,16 @@ router.post('/report', async (req, res, next) => {
     if (resource !== undefined && (typeof resource !== 'string' || !resource.trim() || resource.length > 120)) {
         return res.status(400).json({ error: 'Provide a nonblank resource name up to 120 characters' });
     }
-    if (from === undefined && (minMinutes !== undefined || bufferMinutes !== undefined || slotMinutes !== undefined)) {
+    if (utilization !== undefined && typeof utilization !== 'boolean') {
+        return res.status(400).json({ error: 'Utilization must be a boolean' });
+    }
+    if (from === undefined && (minMinutes !== undefined || bufferMinutes !== undefined || slotMinutes !== undefined || utilization)) {
         return res.status(400).json({ error: 'Duration and buffer options require a window' });
     }
 
+    if (utilization && (slotMinutes !== undefined || minMinutes !== undefined)) {
+        return res.status(400).json({ error: 'Utilization does not accept duration filters' });
+    }
     if (slotMinutes !== undefined && minMinutes !== undefined) {
         return res.status(400).json({ error: 'Choose a slot duration or a minimum interval, not both' });
     }
@@ -30,6 +36,9 @@ router.post('/report', async (req, res, next) => {
     }
     try {
         if (from === undefined) return res.json({ conflicts: bookingCheck.findConflicts(bookings, { details: true, resource }) });
+        if (utilization) return res.json({
+            utilization: bookingCheck.measureUtilization(bookings, from, until, { resource, bufferMinutes })
+        });
         if (slotMinutes !== undefined) return res.json({
             slots: bookingCheck.findSlots(bookings, from, until, slotMinutes,
                 { resource, bufferMinutes, limit: 5, stepMinutes: 15 })

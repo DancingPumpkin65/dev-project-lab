@@ -118,6 +118,11 @@ for (const entry of ['app.js', 'index.js']) {
             { start: '2026-09-10T10:45Z', end: '2026-09-10T11:00Z' }
         ] });
         assert.match((await request(bookingReport, 'POST', { bookings, ...window, minMinutes: 10, slotMinutes: 15 }, 400)).error, /Choose/);
+        assert.deepEqual(await request(bookingReport, 'POST', { bookings, ...window, utilization: true }),
+            { utilization: { windowMinutes: 120, openMinutes: 30, occupiedMinutes: 90 } });
+        assert.match((await request(bookingReport, 'POST', {
+            bookings, ...window, utilization: true, minMinutes: 10
+        }, 400)).error, /duration filters/);
         assert.match((await request(bookingReport, 'POST', { bookings, minMinutes: 30 }, 400)).error, /require a window/);
         assert.match((await request(bookingReport, 'POST', { bookings, ...window, bufferMinutes: -1 }, 400)).error, /nonnegative/);
         assert.match((await request(bookingReport, 'POST', { bookings: Array(201).fill(null) }, 400)).error, /at most 200/);

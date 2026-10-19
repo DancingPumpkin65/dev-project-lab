@@ -30,6 +30,8 @@ function addBooking(focus = true, booking = {}) {
 
 function updateMode() {
   availability.hidden = availability.disabled = mode.value === 'conflicts'
+  durationInput.disabled = mode.value === 'utilization'
+  durationInput.closest('label').hidden = durationInput.disabled
   durationInput.required = mode.value === 'slots'
   durationLabel.textContent = durationInput.required ? 'Slot duration (minutes)' : 'Minimum open minutes'
 }
@@ -58,7 +60,8 @@ form.addEventListener('submit', async event => {
     filters.until = availability.querySelector('[name=until]').value.trim()
     const minimum = durationInput.value
     const buffer = availability.querySelector('[name=buffer]').value
-    if (minimum !== '') filters[mode.value === 'slots' ? 'slotMinutes' : 'minMinutes'] = Number(minimum)
+    if (mode.value === 'utilization') filters.utilization = true
+    else if (minimum !== '') filters[mode.value === 'slots' ? 'slotMinutes' : 'minMinutes'] = Number(minimum)
     if (buffer !== '') filters.bufferMinutes = Number(buffer)
   }
   submit.disabled = true
@@ -72,6 +75,11 @@ form.addEventListener('submit', async event => {
     })
     const report = await response.json()
     if (!response.ok) throw new Error(report.error || 'Unable to check bookings.')
+    if (report.utilization) {
+      const { windowMinutes, openMinutes, occupiedMinutes } = report.utilization
+      status.textContent = `${occupiedMinutes} occupied and ${openMinutes} open minutes out of ${windowMinutes}.`
+      return
+    }
     const entries = report.conflicts ?? report.slots ?? report.open
     status.textContent = report.conflicts
       ? (entries.length ? `${entries.length} conflict(s).` : 'No overlaps found.')
