@@ -120,6 +120,15 @@ for (const entry of ['app.js', 'index.js']) {
         assert.match((await request(bookingReport, 'POST', { bookings, ...window, minMinutes: 10, slotMinutes: 15 }, 400)).error, /Choose/);
         assert.deepEqual(await request(bookingReport, 'POST', { bookings, ...window, utilization: true }),
             { utilization: { windowMinutes: 120, openMinutes: 30, occupiedMinutes: 90 } });
+        assert.deepEqual(await request(bookingReport, 'POST', {
+            bookings: namedBookings, ...window, utilization: true, byResource: true
+        }), { resources: [
+            { resource: 'Studio', windowMinutes: 120, openMinutes: 60, occupiedMinutes: 60 },
+            { resource: 'Desk', windowMinutes: 120, openMinutes: 60, occupiedMinutes: 60 }
+        ] });
+        assert.match((await request(bookingReport, 'POST', {
+            bookings, ...window, utilization: true, byResource: true, resource: 'Studio'
+        }, 400)).error, /without a resource filter/);
         assert.match((await request(bookingReport, 'POST', {
             bookings, ...window, utilization: true, minMinutes: 10
         }, 400)).error, /duration filters/);

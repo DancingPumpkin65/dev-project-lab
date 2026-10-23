@@ -7,6 +7,8 @@ const availability = document.querySelector('#window')
 const durationInput = availability.querySelector('[name=minimum]')
 const durationLabel = document.querySelector('#duration-label')
 const resourceFilter = document.querySelector('#report-resource')
+const groupOption = document.querySelector('#group-option')
+const groupResources = document.querySelector('#group-resources')
 const status = document.querySelector('#status')
 const results = document.querySelector('#results')
 const fileInput = document.querySelector('#booking-file')
@@ -32,12 +34,15 @@ function updateMode() {
   availability.hidden = availability.disabled = mode.value === 'conflicts'
   durationInput.disabled = mode.value === 'utilization'
   durationInput.closest('label').hidden = durationInput.disabled
+  groupResources.disabled = groupOption.hidden = mode.value !== 'utilization'
+  resourceFilter.disabled = !groupResources.disabled && groupResources.checked
   durationInput.required = mode.value === 'slots'
   durationLabel.textContent = durationInput.required ? 'Slot duration (minutes)' : 'Minimum open minutes'
 }
 
 add.addEventListener('click', () => addBooking())
 mode.addEventListener('change', updateMode)
+groupResources.addEventListener('change', updateMode)
 
 function readBookings() {
   return [...rows.children].map(row => {
@@ -53,14 +58,17 @@ form.addEventListener('submit', async event => {
   event.preventDefault()
   if (submit.disabled) return
   const bookings = readBookings()
-  const resource = resourceFilter.value.trim()
+  const resource = resourceFilter.disabled ? '' : resourceFilter.value.trim()
   const filters = resource ? { resource } : {}
   if (mode.value !== 'conflicts') {
     filters.from = availability.querySelector('[name=from]').value.trim()
     filters.until = availability.querySelector('[name=until]').value.trim()
     const minimum = durationInput.value
     const buffer = availability.querySelector('[name=buffer]').value
-    if (mode.value === 'utilization') filters.utilization = true
+    if (mode.value === 'utilization') {
+      filters.utilization = true
+      if (groupResources.checked) filters.byResource = true
+    }
     else if (minimum !== '') filters[mode.value === 'slots' ? 'slotMinutes' : 'minMinutes'] = Number(minimum)
     if (buffer !== '') filters.bufferMinutes = Number(buffer)
   }
@@ -75,6 +83,15 @@ form.addEventListener('submit', async event => {
     })
     const report = await response.json()
     if (!response.ok) throw new Error(report.error || 'Unable to check bookings.')
+    if (report.resources) {
+      status.textContent = report.resources.length ? 'Utilization by resource.' : 'No resources found in the bookings.'
+      for (const { resource, occupiedMinutes, openMinutes } of report.resources) {
+        const item = document.createElement('li')
+        item.textContent = `${resource ?? 'Unnamed resource'}: ${occupiedMinutes} occupied, ${openMinutes} open minutes.`
+        results.append(item)
+      }
+      return
+    }
     if (report.utilization) {
       const { windowMinutes, openMinutes, occupiedMinutes } = report.utilization
       status.textContent = `${occupiedMinutes} occupied and ${openMinutes} open minutes out of ${windowMinutes}.`

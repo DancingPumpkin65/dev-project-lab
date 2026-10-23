@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 
 router.post('/report', async (req, res, next) => {
-    const { bookings, from, until, resource, minMinutes, bufferMinutes, slotMinutes, utilization } = req.body ?? {};
+    const { bookings, from, until, resource, minMinutes, bufferMinutes, slotMinutes, utilization, byResource } = req.body ?? {};
     if (!Array.isArray(bookings) || bookings.length > 200) {
         return res.status(400).json({ error: 'Provide a bookings array of at most 200 entries' });
     }
@@ -21,6 +21,9 @@ router.post('/report', async (req, res, next) => {
         return res.status(400).json({ error: 'Duration and buffer options require a window' });
     }
 
+    if (byResource !== undefined && (typeof byResource !== 'boolean' || (byResource && (!utilization || resource !== undefined)))) {
+        return res.status(400).json({ error: 'Per-resource reports require utilization without a resource filter' });
+    }
     if (utilization && (slotMinutes !== undefined || minMinutes !== undefined)) {
         return res.status(400).json({ error: 'Utilization does not accept duration filters' });
     }
@@ -36,6 +39,9 @@ router.post('/report', async (req, res, next) => {
     }
     try {
         if (from === undefined) return res.json({ conflicts: bookingCheck.findConflicts(bookings, { details: true, resource }) });
+        if (byResource) return res.json({
+            resources: bookingCheck.measureResourceUtilization(bookings, from, until, { bufferMinutes })
+        });
         if (utilization) return res.json({
             utilization: bookingCheck.measureUtilization(bookings, from, until, { resource, bufferMinutes })
         });
