@@ -136,6 +136,13 @@ for (const entry of ['app.js', 'index.js']) {
         assert.match((await request(bookingReport, 'POST', { bookings, ...window, bufferMinutes: -1 }, 400)).error, /nonnegative/);
         assert.match((await request(bookingReport, 'POST', { bookings: Array(201).fill(null) }, 400)).error, /at most 200/);
 
+        const conversion = '/api/v1/conversions/convert';
+        const units = await request('/api/v1/conversions/units');
+        assert.deepEqual(units.temperature, ['C', 'F', 'K']);
+        assert.deepEqual(await request(conversion, 'POST', { value: 2, from: 'km', to: 'm' }),
+            { value: 2, from: 'km', to: 'm', result: 2000 });
+        assert.match((await request(conversion, 'POST', { value: '2', from: 'km', to: 'm' }, 400)).error, /numeric/);
+        assert.match((await request(conversion, 'POST', { value: 2, from: 'km', to: 'kg' }, 400)).error, /same kind/);
         assert.equal((await request('/')).body.length, 2);
         assert.deepEqual(await request('/api/v1/inventory/readiness'), { ready: true });
         assert.deepEqual(await request('/api/v1/items?limit=1&offset=1'), {

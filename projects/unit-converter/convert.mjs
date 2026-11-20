@@ -63,6 +63,11 @@ function convertTemperature(value, from, to) {
   return (value - from.zero) * (from.scale / to.scale) + to.zero
 }
 
+export function unitCatalog() {
+  return Object.fromEntries(Object.entries({ ...groups, temperature: temperatures })
+    .map(([name, units]) => [name, [...units.keys()]]))
+}
+
 export function convert(value, from, to) {
   if (!Number.isFinite(value)) throw new Error('Enter a finite number')
   const group = Object.values(groups).find(group => group.has(from) && group.has(to))
@@ -230,8 +235,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const entries = targets.map(target => [target, format(convert(Number(from), to, target))])
       console.log(JSON.stringify(Object.fromEntries(entries)))
     } else if (args.length === 1 && ['--list', '--list-json'].includes(value) && places === undefined && significant === undefined && !details) {
-      const catalog = Object.fromEntries(Object.entries({ ...groups, temperature: temperatures })
-        .map(([name, units]) => [name, [...units.keys()]]))
+      const catalog = unitCatalog()
       if (value === '--list-json') console.log(JSON.stringify(catalog))
       else for (const [name, units] of Object.entries(catalog)) console.log(`${name}: ${units.join(' ')}`)
     } else if (args.length === 3 && value === '--batch') {

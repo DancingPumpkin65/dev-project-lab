@@ -9,5 +9,6 @@ COPY models/ ./models/
 COPY projects/inventory-dashboard/ ./projects/inventory-dashboard/
 COPY projects/booking-check/check.mjs ./projects/booking-check/check.mjs
 COPY projects/booking-web/ ./projects/booking-web/
+COPY projects/unit-converter/convert.mjs ./projects/unit-converter/convert.mjs
 EXPOSE 3000
 CMD ["npm", "start"]
