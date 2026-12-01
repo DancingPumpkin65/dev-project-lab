@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unit Converter</title>
+  <link rel="stylesheet" href="/converter/converter.css">
+  <script src="/converter/converter.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Unit Converter</h1>
+    <form id="converter">
+      <fieldset id="controls" disabled>
+        <legend>Convert a measurement</legend>
+        <label>Measurement family <select id="family"></select></label>
+        <label>Value <input id="value" type="number" step="any" value="1" required></label>
+        <div class="unit-pair">
+          <label>From <select id="from"></select></label>
+          <label>To <select id="to"></select></label>
+        </div>
+        <button type="submit">Convert</button>
+      </fieldset>
+    </form>
+    <output id="result" aria-label="Conversion result" for="value from to"></output>
+  </main>
+</body>
+</html>

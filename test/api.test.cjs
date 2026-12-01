@@ -136,6 +136,12 @@ for (const entry of ['app.js', 'index.js']) {
         assert.match((await request(bookingReport, 'POST', { bookings, ...window, bufferMinutes: -1 }, 400)).error, /nonnegative/);
         assert.match((await request(bookingReport, 'POST', { bookings: Array(201).fill(null) }, 400)).error, /at most 200/);
 
+        const converterPage = await fetch(`http://127.0.0.1:${port}/converter/`);
+        assert.equal(converterPage.status, 200);
+        assert.match(await converterPage.text(), /id="converter"/);
+        const converterScript = await fetch(`http://127.0.0.1:${port}/converter/converter.js`);
+        assert.equal(converterScript.status, 200);
+        assert.match(await converterScript.text(), /\/api\/v1\/conversions\/convert/);
         const conversion = '/api/v1/conversions/convert';
         const units = await request('/api/v1/conversions/units');
         assert.deepEqual(units.temperature, ['C', 'F', 'K']);

@@ -1,0 +1,13 @@
+:root { color-scheme: light; font: 1rem/1.55 system-ui, sans-serif; color: #211d33; background: #f6f3fc; }
+body { margin: 0; }
+main { max-width: 36rem; margin: auto; padding: clamp(1rem, 6vw, 4rem); }
+h1 { margin: 0 0 1rem; font-size: clamp(2rem, 7vw, 3.75rem); letter-spacing: -.06em; }
+fieldset { display: grid; gap: .85rem; min-width: 0; padding: clamp(1rem, 4vw, 2rem); border: 1px solid #cabde5; border-radius: 1rem; background: #fff; }
+legend { color: #4a3e65; font-weight: 650; }
+label { display: grid; gap: .25rem; }
+.unit-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+input, select, button { min-width: 0; border: 1px solid #80709e; border-radius: .45rem; padding: .65rem; font: inherit; }
+button { justify-self: start; border-color: #53398a; background: #53398a; color: white; }
+output { display: block; min-height: 2rem; margin-top: 1rem; font-size: 1.25rem; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #3264ae; outline-offset: .2rem; }
+@media (max-width: 24rem) { .unit-pair { grid-template-columns: 1fr; } }

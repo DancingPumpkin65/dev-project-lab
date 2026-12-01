@@ -25,6 +25,10 @@ Open `/bookings/` after starting the app to enter reservations and check overlap
 
 Send `POST /api/v1/bookings/report` with a `bookings` array of up to 200 entries. Each booking has an `id`, `start`, and `end`, with an optional `resource`. Without a window the API returns conflict pairs and their exact overlap. Supply both `from` and `until` to get open intervals. Use `resource` to select a name in either mode. In window mode, `minMinutes` filters short openings and `bufferMinutes` blocks turnaround time after reservations. Use `slotMinutes` instead of `minMinutes` to get up to five candidate slots of the requested duration, with starts aligned to 15-minute UTC boundaries. Use `utilization: true` with a window to report open and occupied minutes without double-counting overlapping bookings. Add `byResource: true` to break out the totals by resource, without selecting a single resource. Timestamps accept UTC or an explicit offset. The endpoint evaluates the request without storing bookings.
 
+## Unit Converter website
+
+Open `/converter/` after starting the app to convert values within a measurement family. The page loads unit symbols and conversion rules from the Unit Converter API.
+
 ## Unit Converter API
 
 Use `GET /api/v1/conversions/units` to list unit symbols by family. Send `POST /api/v1/conversions/convert` with a numeric `value` and `from` and `to` symbols. The API uses the same conversion rules as the CLI.

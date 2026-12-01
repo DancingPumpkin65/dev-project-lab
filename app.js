@@ -5,6 +5,7 @@ const inventoryRoutes = require('./routes/inventory');
 
 const app = express();
 app.use(express.json());
+app.use('/converter', express.static(join(__dirname, 'projects', 'unit-converter-web')));
 app.use('/bookings', express.static(join(__dirname, 'projects', 'booking-web')));
 app.use('/dashboard', express.static(join(__dirname, 'projects', 'inventory-dashboard')));
 app.use('/', itemRoutes);
