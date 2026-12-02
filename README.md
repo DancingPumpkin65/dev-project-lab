@@ -27,11 +27,11 @@ Send `POST /api/v1/bookings/report` with a `bookings` array of up to 200 entries
 
 ## Unit Converter website
 
-Open `/converter/` after starting the app to convert values within a measurement family. The page loads unit symbols and conversion rules from the Unit Converter API.
+Open `/converter/` after starting the app to convert values between compatible units, including pace and speed or fuel economy and consumption. The page loads unit symbols and conversion rules from the Unit Converter API.
 
 ## Unit Converter API
 
-Use `GET /api/v1/conversions/units` to list unit symbols by family. Send `POST /api/v1/conversions/convert` with a numeric `value` and `from` and `to` symbols. The API uses the same conversion rules as the CLI.
+Use `GET /api/v1/conversions/units` to list unit symbols by family and `GET /api/v1/conversions/targets?from=UNIT` to find compatible targets. Send `POST /api/v1/conversions/convert` with a numeric `value` and `from` and `to` symbols. The API uses the same conversion rules as the CLI.
 
 ## Legacy Docker API
 

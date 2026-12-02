@@ -127,7 +127,7 @@ function readBatch(inputFile, jsonl) {
   return { rows, lines }
 }
 
-function compatibleTargets(from) {
+export function compatibleTargets(from) {
   const units = [...Object.values(groups), temperatures].flatMap(group => [...group.keys()])
   if (!units.includes(from)) throw new Error(`Unknown unit: ${from}`)
   return units.filter(to => {

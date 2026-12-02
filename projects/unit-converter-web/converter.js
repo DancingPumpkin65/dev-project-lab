@@ -6,13 +6,35 @@ const from = document.querySelector('#from')
 const to = document.querySelector('#to')
 const result = document.querySelector('#result')
 let catalog
+let targetRequest = 0
+const submit = form.querySelector('button[type=submit]')
 
 function updateUnits() {
   const units = catalog[family.value]
   from.replaceChildren(...units.map(unit => new Option(unit, unit)))
-  to.replaceChildren(...units.map(unit => new Option(unit, unit)))
-  if (units.length > 1) to.selectedIndex = 1
-  result.textContent = ''
+  loadTargets()
+}
+
+async function loadTargets() {
+  const request = ++targetRequest
+  const source = from.value
+  const previous = to.value
+  to.disabled = submit.disabled = true
+  to.replaceChildren()
+  result.textContent = 'Loading compatible units…'
+  try {
+    const params = new URLSearchParams({ from: source })
+    const response = await fetch('/api/v1/conversions/targets?' + params)
+    if (!response.ok) throw new Error('Could not load compatible units.')
+    const { targets } = await response.json()
+    if (request !== targetRequest) return
+    to.replaceChildren(...targets.map(unit => new Option(unit, unit)))
+    to.value = targets.includes(previous) ? previous : targets.find(unit => unit !== source) ?? source
+    to.disabled = submit.disabled = false
+    result.textContent = ''
+  } catch {
+    if (request === targetRequest) result.textContent = 'Could not load compatible units. Change the source or refresh.'
+  }
 }
 
 async function loadCatalog() {
@@ -34,9 +56,10 @@ async function loadCatalog() {
 }
 
 family.addEventListener('change', updateUnits)
+from.addEventListener('change', loadTargets)
 form.addEventListener('submit', async event => {
   event.preventDefault()
-  if (controls.disabled) return
+  if (controls.disabled || submit.disabled) return
   controls.disabled = true
   result.textContent = 'Converting…'
   try {

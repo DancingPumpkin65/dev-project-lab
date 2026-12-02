@@ -145,6 +145,13 @@ for (const entry of ['app.js', 'index.js']) {
         const conversion = '/api/v1/conversions/convert';
         const units = await request('/api/v1/conversions/units');
         assert.deepEqual(units.temperature, ['C', 'F', 'K']);
+        const targets = '/api/v1/conversions/targets';
+        const paceTargets = await request(targets + '?from=min%2Fkm');
+        assert.equal(paceTargets.from, 'min/km');
+        assert.ok(paceTargets.targets.includes('km/h'));
+        assert.ok(!paceTargets.targets.includes('kg'));
+        assert.match((await request(targets + '?from=missing', 'GET', undefined, 400)).error, /Unknown unit/);
+        assert.match((await request(targets + '?from=m&from=cm', 'GET', undefined, 400)).error, /one source unit/);
         assert.deepEqual(await request(conversion, 'POST', { value: 2, from: 'km', to: 'm' }),
             { value: 2, from: 'km', to: 'm', result: 2000 });
         assert.match((await request(conversion, 'POST', { value: '2', from: 'km', to: 'm' }, 400)).error, /numeric/);
